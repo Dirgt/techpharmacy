@@ -22,6 +22,7 @@ export default async function InventarioPage() {
       <InventarioLoader
         drogueriaId={session?.profile?.drogueria_id ?? null}
         laboratorios={laboratorios}
+        esAdmin={session?.profile?.role === 'admin' || session?.profile?.role === 'superadmin'}
       />
     </div>
   )

@@ -27,7 +27,9 @@ Cada droguería cuenta con su propio portal web exclusivo (por ejemplo: `https:/
 
 Al iniciar sesión aterrizas en el **Centro de Control Farmacéutico**, donde supervisas toda tu droguería de un vistazo:
 - **Barra de Comando Rápido:** muestra si tu **Caja está Abierta o Cerrada** (con su base inicial), cuántos usuarios están activos y botones directos para **Ir a Facturación**, **Recibir Mercancía** o **Inventario & Lotes**.
-- **Facturación de Hoy:** total vendido en el día, comparativo porcentual contra ayer, número de ventas, ticket promedio y barra divisoria entre **Efectivo** y **Pagos Digitales**.
+- **Primeros pasos (Administrador):** guía de arranque con lo que falta para dejar la droguería funcionando (datos de la sede, cargar productos, abrir caja, primera venta, planilla de temperatura y usuarios del equipo). Se oculta al completarla o con la X.
+- **Facturación de Hoy:** total vendido en el día (ya descontadas las devoluciones), comparativo porcentual contra ayer, número de ventas, ticket promedio y barra divisoria entre **Efectivo** y **Pagos Digitales**.
+- **Ganancia de Hoy (Administrador):** lo vendido sin IVA menos el costo de lo vendido, con su margen. El detalle está en **Reportes → Ganancias**.
 - **Pulso Comercial (7 o 14 días, en Curva o Barras):** gráfica interactiva de ingresos frente a compras/gastos, balance operativo y resumen de **Cartera por cobrar**.
 - **Arqueo por Medio de Pago:** distribución exacta entre **Efectivo en Cajón**, **Nequi / Daviplata / QR**, **Tarjeta / Datáfono** y **Crédito** (separando automáticamente cada peso de los pagos mixtos).
 - **Inteligencia Operativa en 3 Paneles:**
@@ -63,16 +65,18 @@ En droguería es muy común tener aún existencias de un medicamento con un lote
   > **Ejemplo:** tienes `2 cajas` de Acetaminofén **Lote A (vence en enero)** y te llegan `5 cajas` del **Lote B (vence en noviembre)**. El sistema suma `7 cajas` disponibles en total, pero por dentro recuerda exactamente cuántas pertenecen al Lote A y cuántas al Lote B.
 - **Salida automática FEFO (*Primero en vencer, primero en salir*):** cada vez que vendes en el mostrador, el sistema descuenta primero del lote vigente más próximo a vencer (el Lote A) hasta agotarlo, y solo después empieza a descontar del Lote B.
 - **Ver lotes y dar de baja un lote vencido:** desde la tabla de **Inventario**, pulsa la insignia **N Lotes (FEFO)** o el ícono de capas en acciones para ver todos los lotes ordenados por prioridad de salida y usar el botón **Dar de baja** si necesitas retirar un lote vencido o averiado sin tocar los lotes nuevos vigentes.
+- **Devolver un lote al proveedor (Administrador):** en la misma ventana de lotes, el botón **Devolver al proveedor** saca del inventario lo que entregas (también lotes vencidos), propone el proveedor que te vendió ese lote y calcula su costo. La devolución queda **pendiente** hasta que registres la nota crédito en **Proveedores**.
 
-### 3.3 Importación Masiva desde Excel / CSV (hasta 500 productos por carga)
-Ideal para arrancar una droguería nueva en minutos o actualizar precios/lotes por lote:
-1. En **Inventario**, haz clic en el botón verde **Importar CSV / Excel**.
-2. Presiona **Descargar Plantilla CSV** y ábrela en Microsoft Excel o Google Sheets.
-3. Llena tus productos respetando los encabezados (`codigo`, `nombre`, `laboratorio`, `cajas`, `blisters`, `unidades`, `precio_caja`, `porcentaje_ganancia`, `stock_minimo`, `lote`, `fecha_vencimiento`, `blisters_por_caja`, `unidades_por_blister`, etc.).
+### 3.3 Importación desde Excel (hasta 2.000 productos por archivo)
+Ideal para arrancar una droguería nueva en minutos o actualizar precios y existencias:
+1. En **Inventario**, haz clic en **Importar Excel**.
+2. Presiona **Descargar plantilla Excel**. El archivo trae la hoja **Inventario** (con dos filas de ejemplo) y la hoja **Instrucciones** que explica cada columna. También puedes usar la plantilla CSV.
+3. Borra las filas de ejemplo y escribe un producto por fila. Solo `codigo` y `nombre` son obligatorios.
+   - Precios sin puntos ni signo `$` (aunque `12.000` y `$ 12.000` también se entienden). Fechas como `2027-08-30` o `30/08/2027`.
    - Si escribes un laboratorio nuevo, el sistema lo crea automáticamente.
-   - Si el código ya existe en tu droguería, actualiza sus datos y stock de forma segura.
-4. Guarda el archivo en formato **CSV (delimitado por comas o punto y coma, UTF-8)** y súbelo en el Paso 2 del modal.
-5. Revisa la vista previa (filas válidas y posibles errores de línea) y confirma en **Importar Productos**.
+   - Si el código ya existe en tu droguería, se actualizan sus datos y **el stock queda con la cantidad del archivo** (no se suma).
+4. Sube el archivo `.xlsx` (o `.csv`) en el Paso 2. El sistema revisa cada fila y te dice la línea exacta de cualquier error (código repetido, cantidades con decimales, IVA distinto de 0, 5 o 19, fechas inválidas).
+5. Confirma en **Importar**. Una barra muestra el avance; no cierres la ventana hasta que termine. Si se cae el internet, vuelve a importar el mismo archivo: lo que ya se cargó no se duplica.
 
 ---
 
@@ -140,6 +144,15 @@ En la pestaña **Historial / Caja**:
   2. Todas las **cajas, blísters y unidades vendidas regresan al inventario** convirtiendo unidades/blísters si aplica.
   3. El monto anulado deja de sumar en los KPIs del turno, Dashboard y Reportes, y queda registrado en auditoría.
 
+### 4.4.1 Devolución de productos (parcial o total)
+Cuando el cliente devuelve solo parte de lo que compró, usa **Devolver** en la venta (en **Ventas del Día**):
+1. Marca cuántas cajas, blísteres o unidades devuelve de cada producto (o **Devolver todo**).
+2. Elige el motivo y si **el producto vuelve a la venta** (empaque cerrado y en buen estado). Si no vuelve, su costo cuenta como pérdida en el reporte de ganancias.
+3. El sistema calcula el valor exacto con el precio, el descuento y el IVA con que se vendió. En una venta a crédito pendiente, la devolución **baja primero la deuda** y solo el excedente se entrega al cliente.
+4. Elige cómo se devuelve el dinero (efectivo, transferencia o tarjeta). El efectivo sale de la caja abierta y se descuenta en el cierre.
+
+Reglas: un **vendedor** solo devuelve ventas de su caja abierta; las ventas de días anteriores las devuelve un **administrador**. Una venta con devoluciones ya no se puede anular: lo que falte se devuelve con el mismo botón.
+
 ### 4.5 Cartera de Créditos y Abonos Parciales
 En la subpestaña **Cartera**, visualizas todas las facturas a crédito pendientes de cobro (con indicador de plazo vigente o expirado, total abonado a la fecha y **saldo pendiente** real):
 - **Abonar (pagos parciales):** con el botón **Abonar** puedes registrar pagos parciales (en efectivo, tarjeta o transferencia) y añadir una nota de respaldo. Al completarse el 100% del saldo, la factura pasa automáticamente a estado **Pagado**.
@@ -148,16 +161,24 @@ En la subpestaña **Cartera**, visualizas todas las facturas a crédito pendient
 ### 4.6 Cierre y Arqueo de Caja (con Arqueo Ciego)
 Al finalizar el turno, presiona **Cerrar Caja**:
 - **Para Vendedores (Arqueo Ciego):** el vendedor ingresa directamente el efectivo físico contado en la gaveta **sin ver previamente el total esperado**, evitando cuadres manuales "a ojo" y protegiendo el control de caja.
-- **Para Administradores:** además del conteo físico, el administrador visualiza el cálculo detallado (`Base inicial + Ventas en efectivo - Gastos - Compras en efectivo`) y el **Total Esperado en Gaveta**.
+- **Para Administradores:** además del conteo físico, el administrador visualiza el cálculo detallado (`Base inicial + Ventas en efectivo + Abonos en efectivo - Gastos - Compras en efectivo - Devoluciones en efectivo`) y el **Total Esperado en Gaveta**.
+
+### 4.7 Planilla de temperatura y humedad (Resolución 1403 de 2007)
+En **Temperatura y humedad** cada turno registra dos lecturas al día (mañana y tarde) del área de almacenamiento y, si la droguería tiene nevera, de la cadena de frío:
+- Si a las **10:00** falta la lectura de la mañana o a las **16:00** la de la tarde, aparece un aviso en el Dashboard y en Facturación.
+- Las lecturas fuera de rango se marcan en rojo; anota en observaciones la acción tomada.
+- El administrador ajusta los rangos (por defecto 15–30 °C, humedad hasta 70 % y nevera 2–8 °C). **Confírmalos con tu director técnico o regente.**
+- **Imprimir** genera la planilla del mes lista para firmar y archivar. Un vendedor solo registra lecturas del día; el administrador puede completar o corregir los últimos 7 días (las correcciones quedan en la auditoría).
 
 ---
 
 ## 5. Compras, Proveedores, Reportes, Personal y Cronograma (Admin)
 
-- **Proveedores:** directorio de distribuidores con NIT, contacto, correo y días de crédito pactados.
+- **Proveedores:** directorio de distribuidores con NIT, contacto, correo y días de crédito pactados. La sección **Devoluciones al proveedor** muestra lo que devolviste (vencidos, averiados) y te deja registrar la **nota crédito** (número y valor) o marcar la devolución como rechazada.
 - **Compras, Recepción Técnica Multi-Lote y Cuentas por Pagar:** registro de facturas de compra a proveedores con **Lote**, **Fecha de Vencimiento** y **Estado Técnico (Conforme / Con observación)** por cada producto. Si ya existían cajas de un lote viejo, el sistema conserva ambos lotes separados (FEFO) y recalcula automáticamente el costo de caja, blíster y unidad. Desde **Ver Detalles / Acta** puedes imprimir el **Acta de Recepción Técnica de Medicamentos** (con firmas para Secretaría de Salud), además de filtrar **Por Pagar** y liquidar facturas pendientes con el botón **Pagar**.
 - **Reportes, Arqueos, Pedido Sugerido y Auditoría Global:** organizado en 4 pestañas clave para la toma de decisiones:
   - **Resumen Financiero + Exportar Contable CSV:** métricas diarias y semanales de ingresos reales vs egresos (repartiendo automáticamente los pagos mixtos en efectivo, tarjeta y transferencia), top 10 de productos más vendidos y selector de mes para descargar todas las facturas del periodo en **CSV listo para Excel / contador**.
+  - **Ganancias:** responde "¿cuánto gané?" para hoy, ayer, la semana, el mes o las fechas que elijas: lo vendido sin IVA menos lo que costó cada producto según su lote, los gastos del periodo, la ganancia por día y por producto (con los que dejan pérdida marcados) y exportación a Excel. El Dashboard muestra la **Ganancia de hoy** al administrador.
   - **Arqueos de Caja:** historial completo de aperturas y cierres de turno con efectivo esperado, efectivo contado por el vendedor, cálculo automático de **cuadrada / sobrante / faltante** y exportación a Excel.
   - **Pedido Sugerido Inteligente:** cruza automáticamente tus ventas de los últimos 30 días, stock mínimo y existencias actuales para recomendarte exactamente **cuántas cajas pedir** de cada medicamento, con exportación directa a Excel.
   - **Auditoría Global:** bitácora buscable con fecha, usuario y detalle de acciones críticas (creación/edición/eliminación de usuarios, anulaciones de facturas, abonos, bajas de lotes, pagos a proveedores y cierres de caja).

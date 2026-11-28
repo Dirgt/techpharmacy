@@ -32,7 +32,10 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { IngresosGastosChart } from '@/components/reportes/ingresos-gastos-chart'
+import { AvisoPlanilla } from '@/components/calidad/aviso-planilla'
+import { PrimerosPasos } from '@/components/dashboard/primeros-pasos'
 import { formatCurrency } from '@/lib/utils'
+import { margenPct } from '@/lib/reportes/utilidad'
 
 export interface DashboardSeriePoint {
   fecha: string
@@ -71,8 +74,14 @@ export interface DashboardRecentInvoice {
 }
 
 export interface DashboardSnapshot {
+  /** Neto: lo facturado hoy menos las devoluciones de hoy. */
   ventasHoy: number
   ventasAyer: number
+  devolucionesHoy?: number
+  /** Solo administradores: ventas sin IVA y costo de lo vendido hoy. */
+  utilidadHoy?: { ventas: number; costo: number; estimado: boolean } | null
+  planillaHoy?: { config: unknown; registros: Array<{ jornada: string; area: string }> } | null
+  primerosPasos?: Record<string, boolean> | null
   facturasHoyCount: number
   ticketPromedioHoy: number
   efectivoHoy: number
@@ -108,6 +117,7 @@ export interface DashboardSnapshot {
 export interface DashboardClientProps {
   userName: string
   role: string
+  drogueriaId: string | null
   drogueriaNombre: string
   planLabel: string
   fechaHoyTexto: string
@@ -151,6 +161,10 @@ function buildDemoSnapshot(baseDateIso: string): DashboardSnapshot {
   return {
     ventasHoy: 1865000,
     ventasAyer: 1540000,
+    devolucionesHoy: 24500,
+    utilidadHoy: { ventas: 1812000, costo: 1268000, estimado: false },
+    planillaHoy: null,
+    primerosPasos: null,
     facturasHoyCount: 68,
     ticketPromedioHoy: 27426,
     efectivoHoy: 1095000,
@@ -352,6 +366,7 @@ function getMetodoBadge(metodo: string, tipoVenta: string) {
 export function DashboardClient({
   userName,
   role,
+  drogueriaId,
   drogueriaNombre,
   planLabel,
   fechaHoyTexto,
@@ -502,6 +517,12 @@ export function DashboardClient({
       ? Math.min(100, Math.round((active.efectivoHoy / active.ventasHoy) * 100))
       : 50
 
+  // "¿Cuánto gané hoy?": ventas sin IVA menos el costo de lo vendido (solo admin).
+  const utilidadHoy = isAdminOrSuper ? (active.utilidadHoy ?? null) : null
+  const gananciaHoy = utilidadHoy ? utilidadHoy.ventas - utilidadHoy.costo : 0
+  const margenHoy = utilidadHoy ? margenPct(utilidadHoy.ventas, gananciaHoy) : null
+  const devolucionesHoy = active.devolucionesHoy ?? 0
+
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
       {/* Banner aviso si está en Modo Demo Comercial (exclusivo SuperAdmin) */}
@@ -624,6 +645,12 @@ export function DashboardClient({
         </div>
       </section>
 
+      {!isDemoActive && <AvisoPlanilla datos={active.planillaHoy ?? null} />}
+
+      {!isDemoActive && isAdminOrSuper && active.primerosPasos && (
+        <PrimerosPasos drogueriaId={drogueriaId} pasos={active.primerosPasos} />
+      )}
+
       {/* 2. KPI ROW ENTERPRISE (4 TARJETAS DE ALTA DENSIDAD) */}
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {/* KPI 1: Facturación Hoy */}
@@ -661,6 +688,11 @@ export function DashboardClient({
               {active.facturasHoyCount} venta(s) • Prom. {formatCurrency(active.ticketPromedioHoy)}
             </span>
           </div>
+          {devolucionesHoy > 0 && (
+            <p className="mt-2 text-xs font-bold text-amber-700">
+              Ya descuenta devoluciones por {formatCurrency(devolucionesHoy)}
+            </p>
+          )}
 
           <div className="mt-3.5 pt-3 border-t border-slate-100 space-y-1.5">
             <div className="flex justify-between text-[11px] font-bold">
@@ -682,34 +714,74 @@ export function DashboardClient({
 
         {/* KPI 2: Flujo Comercial & Cartera */}
         <div className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition-all hover:border-indigo-300 hover:shadow-md">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-[11px] font-black uppercase tracking-wider text-slate-400">
-                Ventas ({rangeDays} Días)
-              </p>
-              <p className="mt-1.5 text-2xl sm:text-3xl font-black tracking-tight text-slate-900">
-                {formatCurrency(ingresosPeriodo)}
-              </p>
-            </div>
-            <div className="rounded-2xl bg-indigo-50 p-3 text-indigo-600 border border-indigo-100">
-              <Activity className="h-5 w-5" />
-            </div>
-          </div>
+          {utilidadHoy ? (
+            <>
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-xs font-black text-slate-500">Ganancia de hoy</p>
+                  <p
+                    className={`mt-1.5 text-2xl sm:text-3xl font-black tracking-tight ${
+                      gananciaHoy >= 0 ? 'text-slate-900' : 'text-rose-700'
+                    }`}
+                  >
+                    {formatCurrency(gananciaHoy)}
+                  </p>
+                </div>
+                <div className="rounded-2xl bg-indigo-50 p-3 text-indigo-600 border border-indigo-100">
+                  <Activity className="h-5 w-5" />
+                </div>
+              </div>
+              <div className="mt-3 flex items-center justify-between gap-2 text-xs">
+                <span className="font-bold text-slate-600">
+                  Vendido sin IVA {formatCurrency(utilidadHoy.ventas)} − costo {formatCurrency(utilidadHoy.costo)}
+                  {margenHoy !== null && <> · margen {margenHoy}%</>}
+                </span>
+                <Link
+                  prefetch={false}
+                  href="/reportes?tab=ganancias"
+                  className="inline-flex items-center gap-1 font-black text-indigo-600 hover:text-indigo-700 shrink-0"
+                >
+                  Ver <ArrowRight className="h-3 w-3" />
+                </Link>
+              </div>
+              {utilidadHoy.estimado && (
+                <p className="mt-1 text-xs font-semibold text-slate-400">
+                  Incluye ventas anteriores con costo estimado.
+                </p>
+              )}
+            </>
+          ) : (
+            <>
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-[11px] font-black uppercase tracking-wider text-slate-400">
+                    Ventas ({rangeDays} Días)
+                  </p>
+                  <p className="mt-1.5 text-2xl sm:text-3xl font-black tracking-tight text-slate-900">
+                    {formatCurrency(ingresosPeriodo)}
+                  </p>
+                </div>
+                <div className="rounded-2xl bg-indigo-50 p-3 text-indigo-600 border border-indigo-100">
+                  <Activity className="h-5 w-5" />
+                </div>
+              </div>
 
-          <div className="mt-3 flex items-center justify-between text-xs">
-            <span className="font-bold text-slate-600">
-              Flujo neto:{' '}
-              <strong className={flujoNetoPeriodo >= 0 ? 'text-emerald-600' : 'text-rose-600'}>
-                {formatCurrency(flujoNetoPeriodo)}
-              </strong>
-            </span>
-            <Link prefetch={false}
-              href={isAdminOrSuper ? '/reportes' : '/facturas'}
-              className="inline-flex items-center gap-1 font-black text-indigo-600 hover:text-indigo-700"
-            >
-              Detalle <ArrowRight className="h-3 w-3" />
-            </Link>
-          </div>
+              <div className="mt-3 flex items-center justify-between text-xs">
+                <span className="font-bold text-slate-600">
+                  Flujo neto:{' '}
+                  <strong className={flujoNetoPeriodo >= 0 ? 'text-emerald-600' : 'text-rose-600'}>
+                    {formatCurrency(flujoNetoPeriodo)}
+                  </strong>
+                </span>
+                <Link prefetch={false}
+                  href={isAdminOrSuper ? '/reportes' : '/facturas'}
+                  className="inline-flex items-center gap-1 font-black text-indigo-600 hover:text-indigo-700"
+                >
+                  Detalle <ArrowRight className="h-3 w-3" />
+                </Link>
+              </div>
+            </>
+          )}
 
           <div className="mt-3.5 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px]">
             <span className="font-bold text-slate-500">Cartera por cobrar:</span>

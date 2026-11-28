@@ -3,7 +3,7 @@
 'use client'
 
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react'
-import { Search, Plus, Minus, Trash2, ShoppingCart, Wallet, ReceiptText, CheckCircle2, BarChart2, FileDown, RefreshCw, ChevronDown, X, Building2, Lock, Ban, AlertTriangle, ArrowLeftRight, Pause, Clock, WifiOff } from 'lucide-react'
+import { Search, Plus, Minus, Trash2, ShoppingCart, Wallet, ReceiptText, CheckCircle2, BarChart2, FileDown, RefreshCw, ChevronDown, X, Building2, Lock, Ban, AlertTriangle, ArrowLeftRight, Pause, Clock, WifiOff, RotateCcw } from 'lucide-react'
 import { buscarEnCatalogo, esCodigoDeBarras } from '@/lib/catalogo/busqueda'
 import {
   MAX_VENTAS_EN_ESPERA,
@@ -35,7 +35,14 @@ import { GastoModal } from '@/components/tesoreria/gasto-modal'
 import { useBarcodeScanner } from '@/hooks/use-barcode-scanner'
 import { calculatePV, formatCurrency } from '@/lib/utils'
 import { canFulfillWithUnpacking, suggestPackConsolidation } from '@/lib/inventario/fraccionamiento'
-import { calcularEfectivoEsperadoCaja, validateAndNormalizePago, type MetodoPagoPos } from '@/lib/pos/pago-mixto'
+import {
+  calcularEfectivoEsperadoCaja,
+  calcularVentasEfectivoCaja,
+  validateAndNormalizePago,
+  type MetodoPagoPos,
+} from '@/lib/pos/pago-mixto'
+import { DevolucionModal } from '@/components/pos/devolucion-modal'
+import { AvisoPlanilla } from '@/components/calidad/aviso-planilla'
 import { aplicarDescuento, calcularIvaLinea, normalizarTarifaIva, type TarifaIva } from '@/lib/pos/montos'
 
 type PresentationMode = 'caja' | 'blister' | 'unidad'
@@ -123,6 +130,7 @@ export function FacturacionClient({
     [prefijoFactura]
   )
   const [cancelingFactura, setCancelingFactura] = useState<any | null>(null)
+  const [devolviendoFactura, setDevolviendoFactura] = useState<any | null>(null)
   const [cancelReason, setCancelReason] = useState('')
   const [isCancelingFactura, setIsCancelingFactura] = useState(false)
   const [equivalentesSource, setEquivalentesSource] = useState<any | null>(null)
@@ -195,6 +203,7 @@ export function FacturacionClient({
   const [gastosSesion, setGastosSesion] = useState<any[]>([])
   const [comprasEfectivoSesion, setComprasEfectivoSesion] = useState<any[]>([])
   const [abonosEfectivoSesion, setAbonosEfectivoSesion] = useState<any[]>([])
+  const [devolucionesSesion, setDevolucionesSesion] = useState<any[]>([])
   const [loadingVentas, setLoadingVentas] = useState(false)
   const [subTabVentas, setSubTabVentas] = useState<'historial' | 'cartera'>('historial')
   const [expandedFacturaId, setExpandedFacturaId] = useState<string | null>(null)
@@ -459,6 +468,20 @@ export function FacturacionClient({
     return Math.max(0, recibido - cartTotal);
   }, [efectivoRecibido, cartTotal])
 
+  // Devoluciones registradas en esta caja: restan del total y del medio con que se
+  // reembolsó (igual que cerrar_caja_tx para el efectivo).
+  const devolucionesKpi = useMemo(() => {
+    let total = 0, efectivo = 0, tarjeta = 0, transferencia = 0
+    devolucionesSesion.forEach(d => {
+      const reembolso = Number(d.reembolso) || 0
+      total += Number(d.total) || 0
+      if (d.metodo_reembolso === 'efectivo') efectivo += reembolso
+      else if (d.metodo_reembolso === 'tarjeta') tarjeta += reembolso
+      else if (d.metodo_reembolso === 'transferencia') transferencia += reembolso
+    })
+    return { total, efectivo, tarjeta, transferencia }
+  }, [devolucionesSesion])
+
   const kpisVentas = useMemo(() => {
     let total = 0, efectivo = 0, tarjeta = 0, transferencia = 0, count = 0
     ventasHoy.forEach(f => {
@@ -480,8 +503,30 @@ export function FacturacionClient({
         }
       }
     })
-    return { total, efectivo, tarjeta, transferencia, count, promedio: count > 0 ? total / count : 0 }
-  }, [ventasHoy])
+    return {
+      total: total - devolucionesKpi.total,
+      efectivo: Math.max(0, efectivo - devolucionesKpi.efectivo),
+      tarjeta: Math.max(0, tarjeta - devolucionesKpi.tarjeta),
+      transferencia: Math.max(0, transferencia - devolucionesKpi.transferencia),
+      count,
+      // El ticket promedio se calcula sobre lo vendido, antes de devoluciones.
+      promedio: count > 0 ? total / count : 0,
+    }
+  }, [ventasHoy, devolucionesKpi])
+  const ventasEfectivoCaja = useMemo(() => calcularVentasEfectivoCaja(ventasHoy), [ventasHoy])
+  // Conversiones vigentes por producto (solo para devolver ventas anteriores a la Fase 2).
+  const conversionesCatalogo = useMemo(() => {
+    const mapa: Record<string, { bpc: number; upb: number }> = {}
+    for (const p of inventario) {
+      if (p.producto_id) {
+        mapa[p.producto_id] = {
+          bpc: Number(p.blisters_por_caja) || 1,
+          upb: Number(p.unidades_por_blister) || 1,
+        }
+      }
+    }
+    return mapa
+  }, [inventario])
 
   const totalGastosSesion = useMemo(
     () => gastosSesion.reduce((sum, g) => sum + (Number(g.monto) || 0), 0),
@@ -503,8 +548,16 @@ export function FacturacionClient({
         abonosEfectivoTotal: totalAbonosEfectivoSesion,
         gastosEfectivoTotal: totalGastosSesion,
         comprasEfectivoTotal: totalComprasEfectivoSesion,
+        devolucionesEfectivoTotal: devolucionesKpi.efectivo,
       }),
-    [cajaAbierta?.monto_apertura, ventasHoy, totalAbonosEfectivoSesion, totalGastosSesion, totalComprasEfectivoSesion]
+    [
+      cajaAbierta?.monto_apertura,
+      ventasHoy,
+      totalAbonosEfectivoSesion,
+      totalGastosSesion,
+      totalComprasEfectivoSesion,
+      devolucionesKpi.efectivo,
+    ]
   )
 
   const topProductos = useMemo(() => {
@@ -536,6 +589,7 @@ export function FacturacionClient({
       setGastosSesion(res.gastos)
       setComprasEfectivoSesion(res.comprasEfectivo)
       setAbonosEfectivoSesion(res.abonosEfectivo)
+      setDevolucionesSesion(res.devoluciones)
     } else {
       toast.error(res.error)
     }
@@ -765,9 +819,9 @@ export function FacturacionClient({
 
   const exportarCSV = () => {
     if (ventasHoy.length === 0) return
-    const header = 'Factura,Fecha,Vendedor,Cliente,Documento,Metodo,Efectivo,Tarjeta,Transferencia,Total'
+    const header = 'Factura,Fecha,Vendedor,Cliente,Documento,Metodo,Efectivo,Tarjeta,Transferencia,Total,Devuelto,Estado'
     const rows = ventasHoy.map(f =>
-      `${formatFacturaNum(f.numero)},"${new Date(f.created_at).toLocaleString()}","${f.vendedor?.full_name || 'N/A'}","${f.cliente_nombre}","${f.cliente_documento}","${f.metodo_pago}",${f.pago_efectivo || 0},${f.pago_tarjeta || 0},${f.pago_transferencia || 0},${f.total}`
+      `${formatFacturaNum(f.numero)},"${new Date(f.created_at).toLocaleString()}","${f.vendedor?.full_name || 'N/A'}","${f.cliente_nombre}","${f.cliente_documento}","${f.metodo_pago}",${f.pago_efectivo || 0},${f.pago_tarjeta || 0},${f.pago_transferencia || 0},${f.total},${f.total_devuelto || 0},"${f.estado_pago}"`
     ).join('\n')
     const uri = "data:text/csv;charset=utf-8," + encodeURI(header + '\n' + rows)
     const link = document.createElement('a')
@@ -1029,6 +1083,7 @@ export function FacturacionClient({
         showCloseCajaModal ||
         Boolean(confirmacion) ||
         Boolean(cancelingFactura) ||
+        Boolean(devolviendoFactura) ||
         Boolean(payingAbonoFactura),
       cobrar: () => void handleProcessSale(),
       espera: ponerEnEspera,
@@ -1138,6 +1193,8 @@ export function FacturacionClient({
           </div>
         )}
       </div>
+
+      <AvisoPlanilla className="shrink-0" />
 
       {/* ── TABS CONTENT ── */}
       {activeTab === 'pos' ? (
@@ -1938,6 +1995,11 @@ export function FacturacionClient({
               <div className="absolute -top-6 -right-6 w-24 h-24 bg-white rounded-full opacity-10" />
               <p className="text-emerald-100 text-xs font-black tracking-wide mb-2">Total Vendido Hoy</p>
               <p className="text-3xl font-black tracking-tighter">${kpisVentas.total.toLocaleString()}</p>
+              {devolucionesKpi.total > 0 && (
+                <p className="mt-1 text-sm font-bold text-emerald-50">
+                  Ya descuenta devoluciones por ${devolucionesKpi.total.toLocaleString()}
+                </p>
+              )}
             </div>
             <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex flex-col gap-2">
               <p className="text-slate-400 text-xs font-black tracking-wide">Facturas</p>
@@ -2095,6 +2157,11 @@ export function FacturacionClient({
                                 }`}
                             >
                               ${Number(f.total).toLocaleString()}
+                              {Number(f.total_devuelto || 0) > 0 && (
+                                <span className="block text-xs font-bold text-amber-700">
+                                  Devuelto ${Number(f.total_devuelto).toLocaleString()}
+                                </span>
+                              )}
                             </td>
                             <td className="px-5 py-3">
                               <div className="flex gap-2">
@@ -2106,7 +2173,10 @@ export function FacturacionClient({
                                       setConfirmacion({
                                         titulo: `Registrar pago de la factura ${formatFacturaNum(f.numero)}`,
                                         descripcion: 'Se cobra el saldo pendiente en efectivo y entra a esta caja.',
-                                        monto: Math.max(0, Number(f.total || 0) - Number(f.monto_abonado || 0)),
+                                        monto: Math.max(
+                                          0,
+                                          Number(f.total || 0) - Number(f.total_devuelto || 0) - Number(f.monto_abonado || 0)
+                                        ),
                                         textoConfirmar: 'Registrar pago',
                                         onConfirmar: async () => {
                                           setConfirmando(true)
@@ -2126,7 +2196,21 @@ export function FacturacionClient({
                                     Pagar
                                   </button>
                                 )}
-                                {isAdmin && f.estado_pago !== 'anulada' && (
+                                {f.estado_pago !== 'anulada' &&
+                                  Number(f.total_devuelto || 0) < Number(f.total || 0) && (
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation()
+                                      setDevolviendoFactura(f)
+                                    }}
+                                    className="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-black rounded-lg transition-all inline-flex items-center gap-1"
+                                    title="El cliente devuelve uno o varios productos"
+                                  >
+                                    <RotateCcw className="w-3 h-3" />
+                                    Devolver
+                                  </button>
+                                )}
+                                {isAdmin && f.estado_pago !== 'anulada' && Number(f.total_devuelto || 0) === 0 && (
                                   <button
                                     onClick={(e) => {
                                       e.stopPropagation()
@@ -2150,6 +2234,12 @@ export function FacturacionClient({
                                   {f.estado_pago === 'anulada' && (
                                     <div className="mb-3 rounded-lg bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-700 font-bold">
                                       Factura anulada{f.motivo_anulacion ? ` — Motivo: ${f.motivo_anulacion}` : ' (stock devuelto al inventario)'}
+                                    </div>
+                                  )}
+                                  {Number(f.total_devuelto || 0) > 0 && (
+                                    <div className="mb-3 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-sm text-amber-800 font-bold">
+                                      El cliente devolvió productos por ${Number(f.total_devuelto).toLocaleString()}.
+                                      {Number(f.total_devuelto) >= Number(f.total) ? ' La venta quedó devuelta por completo.' : ''}
                                     </div>
                                   )}
                                   {f.metodo_pago === 'mixto' && (
@@ -2381,7 +2471,7 @@ export function FacturacionClient({
                 </div>
                 <div className="flex justify-between items-center text-sm">
                   <span className="text-slate-500 font-bold">Ventas en Efectivo</span>
-                  <span className="font-black text-emerald-600">+ ${kpisVentas.efectivo.toLocaleString()}</span>
+                  <span className="font-black text-emerald-600">+ ${ventasEfectivoCaja.toLocaleString()}</span>
                 </div>
                 {totalAbonosEfectivoSesion > 0 && (
                   <div className="flex justify-between items-center text-sm">
@@ -2397,6 +2487,12 @@ export function FacturacionClient({
                   <span className="text-slate-500 font-bold">Compras en Efectivo</span>
                   <span className="font-black text-rose-600">- ${totalComprasEfectivoSesion.toLocaleString()}</span>
                 </div>
+                {devolucionesKpi.efectivo > 0 && (
+                  <div className="flex justify-between items-center text-sm">
+                    <span className="text-slate-500 font-bold">Devoluciones en Efectivo</span>
+                    <span className="font-black text-rose-600">- ${devolucionesKpi.efectivo.toLocaleString()}</span>
+                  </div>
+                )}
                 <div className="pt-3 border-t border-slate-200 flex justify-between items-center">
                   <span className="text-slate-900 font-black uppercase text-xs">Total Esperado en Gaveta</span>
                   <span className="font-black text-xl text-indigo-600">${totalEsperadoCaja.toLocaleString()}</span>
@@ -2739,6 +2835,21 @@ export function FacturacionClient({
             </div>
           </div>
         </div>
+      )}
+
+      {devolviendoFactura && (
+        <DevolucionModal
+          factura={devolviendoFactura}
+          numeroFactura={formatFacturaNum(devolviendoFactura.numero)}
+          cajaId={cajaAbierta?.id ?? null}
+          conversiones={conversionesCatalogo}
+          onCerrar={() => setDevolviendoFactura(null)}
+          onRegistrada={() => {
+            setDevolviendoFactura(null)
+            void catalogo.sincronizar()
+            void fetchVentas()
+          }}
+        />
       )}
 
       <ConfirmarDialogo

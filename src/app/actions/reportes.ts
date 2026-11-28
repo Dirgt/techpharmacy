@@ -31,12 +31,14 @@ export async function getVentasDelDia() {
 
 export async function getReporteFinancieroDiario() {
   const auth = await requireAdmin()
-  if (!auth.ok) return { success: false, data: { facturas: [], gastos: [], compras: [] }, error: auth.error }
+  if (!auth.ok) {
+    return { success: false, data: { facturas: [], gastos: [], compras: [], devoluciones: [] }, error: auth.error }
+  }
 
   const supabase = await createClient()
   const { start, endExclusive } = getBogotaDayRange()
 
-  const [{ data: facturas }, { data: gastos }, { data: compras }] = await Promise.all([
+  const [{ data: facturas }, { data: gastos }, { data: compras }, { data: devoluciones }] = await Promise.all([
     fetchAllPages((from, to) =>
       supabase
         .from('facturas')
@@ -65,6 +67,16 @@ export async function getReporteFinancieroDiario() {
         .order('id', { ascending: true })
         .range(from, to)
     ),
+    // Devoluciones del día: restan de las ventas el día en que ocurren.
+    fetchAllPages((from, to) =>
+      supabase
+        .from('devoluciones')
+        .select('total, reembolso, metodo_reembolso')
+        .gte('created_at', start)
+        .lt('created_at', endExclusive)
+        .order('id', { ascending: true })
+        .range(from, to)
+    ),
   ])
 
   return {
@@ -72,7 +84,8 @@ export async function getReporteFinancieroDiario() {
     data: {
       facturas: facturas || [],
       gastos: gastos || [],
-      compras: compras || []
+      compras: compras || [],
+      devoluciones: devoluciones || [],
     }
   }
 }
@@ -228,7 +241,7 @@ export async function getVentasMesContable(mes?: string) {
       supabase
         .from('facturas')
         .select(
-          'numero, created_at, cliente_nombre, cliente_documento, tipo_venta, metodo_pago, estado_pago, subtotal_bruto, descuento_monto, iva_total, total, monto_abonado, pago_efectivo, pago_tarjeta, pago_transferencia'
+          'numero, created_at, cliente_nombre, cliente_documento, tipo_venta, metodo_pago, estado_pago, subtotal_bruto, descuento_monto, iva_total, total, total_devuelto, monto_abonado, pago_efectivo, pago_tarjeta, pago_transferencia'
         )
         .gte('created_at', start)
         .lt('created_at', endExclusive)

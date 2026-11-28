@@ -9,9 +9,11 @@ type InventarioClientProps = Parameters<typeof InventarioClient>[0]
 export function InventarioLoader({
   drogueriaId,
   laboratorios,
+  esAdmin,
 }: {
   drogueriaId: string | null
   laboratorios: InventarioClientProps['laboratorios']
+  esAdmin: boolean
 }) {
   const catalogo = useCatalogo(drogueriaId)
   const filas = useFilasInventario(catalogo.items)
@@ -24,6 +26,8 @@ export function InventarioLoader({
       <InventarioClient
         initialData={filas}
         laboratorios={laboratorios}
+        drogueriaId={drogueriaId}
+        esAdmin={esAdmin}
         // Tras guardar, importar o dar de baja se traen solo los productos que cambiaron.
         onDatosCambiados={() => void catalogo.sincronizar()}
       />

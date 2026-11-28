@@ -18,6 +18,7 @@ import {
   Settings,
   Building2,
   KeyRound,
+  Thermometer,
 } from 'lucide-react'
 import { logout } from '@/app/actions/auth'
 import { limpiarCatalogoLocal } from '@/lib/catalogo/store'
@@ -27,6 +28,7 @@ const tenantNavigation = [
   { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, adminOnly: false },
   { name: 'Inventario', href: '/inventario', icon: Package, adminOnly: false },
   { name: 'Facturación', href: '/facturas', icon: ReceiptText, adminOnly: false },
+  { name: 'Temperatura y humedad', href: '/calidad', icon: Thermometer, adminOnly: false },
   { name: 'Compras', href: '/compras', icon: ShoppingCart, adminOnly: true },
   { name: 'Proveedores', href: '/proveedores', icon: Truck, adminOnly: true },
   { name: 'Reportes', href: '/reportes', icon: LineChart, adminOnly: true },

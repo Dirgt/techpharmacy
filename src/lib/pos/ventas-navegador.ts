@@ -93,27 +93,29 @@ export async function crearVenta(
 const VENTAS_SELECT = `
   id, numero, created_at, cliente_nombre, cliente_documento, tipo_venta, metodo_pago, estado_pago,
   total, subtotal_bruto, descuento_porcentaje, descuento_monto, iva_total,
-  pago_efectivo, pago_tarjeta, pago_transferencia, monto_abonado, motivo_anulacion,
+  pago_efectivo, pago_tarjeta, pago_transferencia, monto_abonado, total_devuelto, motivo_anulacion,
   fecha_vencimiento, orden_compra, condicion_pago_dias,
   vendedor:vendedor_id ( full_name, role ),
   detalles:factura_detalles (
-    producto_id, cantidad_cajas, cantidad_blisters, cantidad_unidades, precio_unitario,
+    id, producto_id, cantidad_cajas, cantidad_blisters, cantidad_unidades, precio_unitario,
+    iva_porcentaje, iva_monto, precios,
     producto:producto_id ( nombre, codigo )
   )
 `
 
-/** Ventas, gastos, compras y abonos en efectivo de una sesión de caja. */
+/** Ventas, gastos, compras, abonos y devoluciones de una sesión de caja. */
 export async function cargarVentasSesion(cajaId: string): Promise<
   Resultado<{
     ventas: Record<string, unknown>[]
     gastos: Record<string, unknown>[]
     comprasEfectivo: Record<string, unknown>[]
     abonosEfectivo: Record<string, unknown>[]
+    devoluciones: Record<string, unknown>[]
   }>
 > {
   const supabase = createClient()
   try {
-    const [ventas, gastos, compras, abonos] = await Promise.all([
+    const [ventas, gastos, compras, abonos, devoluciones] = await Promise.all([
       fetchAllPages((from, to) =>
         supabase
           .from('facturas')
@@ -141,9 +143,15 @@ export async function cargarVentasSesion(cajaId: string): Promise<
         .eq('caja_sesion_id', cajaId)
         .eq('metodo_pago', 'efectivo')
         .neq('factura.estado_pago', 'anulada'),
+      // Devoluciones registradas en esta caja (cerrar_caja_tx resta las de efectivo).
+      supabase
+        .from('devoluciones')
+        .select('id, factura_id, total, reembolso, metodo_reembolso, abono_credito, motivo, created_at')
+        .eq('caja_sesion_id', cajaId)
+        .order('created_at', { ascending: false }),
     ])
 
-    const error = ventas.error || gastos.error || compras.error || abonos.error
+    const error = ventas.error || gastos.error || compras.error || abonos.error || devoluciones.error
     if (error) {
       return {
         success: false,
@@ -160,6 +168,7 @@ export async function cargarVentasSesion(cajaId: string): Promise<
       gastos: (gastos.data || []) as Record<string, unknown>[],
       comprasEfectivo: (compras.data || []) as Record<string, unknown>[],
       abonosEfectivo: (abonos.data || []) as Record<string, unknown>[],
+      devoluciones: (devoluciones.data || []) as Record<string, unknown>[],
     }
   } catch {
     return { success: false, error: 'Sin conexión: no se pudieron cargar las ventas de la caja.', conexion: true }
@@ -244,7 +253,7 @@ export async function cobrarSaldoTotal(
   try {
     const { data: fac, error } = await supabase
       .from('facturas')
-      .select('total, monto_abonado, estado_pago')
+      .select('total, total_devuelto, monto_abonado, estado_pago')
       .eq('id', facturaId)
       .maybeSingle()
     if (error || !fac) {
@@ -256,7 +265,10 @@ export async function cobrarSaldoTotal(
     if (fac.estado_pago !== 'pendiente') {
       return { success: false as const, error: 'Esta factura no está pendiente de cobro.' }
     }
-    const saldo = Math.max(0, Number(fac.total || 0) - Number(fac.monto_abonado || 0))
+    const saldo = Math.max(
+      0,
+      Number(fac.total || 0) - Number(fac.total_devuelto || 0) - Number(fac.monto_abonado || 0)
+    )
     if (saldo <= 0) return { success: false as const, error: 'La factura no tiene saldo pendiente por cobrar.' }
     return registrarAbono(facturaId, cajaSesionId, saldo, metodoPago, 'Cobro total de cartera')
   } catch {
@@ -276,4 +288,72 @@ export async function anularVenta(facturaId: string, motivo: string) {
     () => createClient().rpc('anular_factura_v2_tx', { p_factura_id: facturaId, p_motivo: limpio }),
     'No se pudo anular la venta.'
   )
+}
+
+/** Devoluciones anteriores de una venta (para saber qué queda por devolver). */
+export async function cargarDevolucionesFactura(
+  facturaId: string
+): Promise<Resultado<{ devoluciones: Array<{ id: string; items: unknown; total: number; created_at: string; motivo: string }> }>> {
+  try {
+    const { data, error } = await createClient()
+      .from('devoluciones')
+      .select('id, items, total, created_at, motivo')
+      .eq('factura_id', facturaId)
+      .order('created_at', { ascending: true })
+    if (error) {
+      return {
+        success: false,
+        error: esErrorDeRed(error) ? 'Sin conexión: no se pudieron cargar las devoluciones.' : 'No se pudieron cargar las devoluciones de la venta.',
+        conexion: esErrorDeRed(error),
+      }
+    }
+    return { success: true, devoluciones: data || [] }
+  } catch {
+    return { success: false, error: 'Sin conexión: no se pudieron cargar las devoluciones.', conexion: true }
+  }
+}
+
+export type ResultadoDevolucionBD = {
+  id?: string
+  total?: number
+  abono_credito?: number
+  reembolso?: number
+  metodo_reembolso?: string | null
+  total_devuelto?: number
+  estado_pago?: string
+}
+
+/** Registra una devolución parcial o total (devolver_items_tx valida todo en la base). */
+export async function devolverProductos(input: {
+  facturaId: string
+  items: Array<{ d: string; c: number; b: number; u: number }>
+  motivo: string
+  cajaSesionId: string | null
+  metodoReembolso: 'efectivo' | 'tarjeta' | 'transferencia'
+  reintegrar: boolean
+  /** Valor que ve el cajero; null si es aproximado (ventas sin precios guardados). */
+  totalCliente: number | null
+}): Promise<Resultado<{ data: ResultadoDevolucionBD }>> {
+  const motivo = input.motivo.trim()
+  if (motivo.length < 3 || motivo.length > 300) {
+    return { success: false, error: 'Escribe el motivo de la devolución (entre 3 y 300 caracteres).' }
+  }
+  if (input.items.length === 0) {
+    return { success: false, error: 'Indica qué productos devuelve el cliente.' }
+  }
+  const res = await rpcSimple(
+    () =>
+      createClient().rpc('devolver_items_tx', {
+        p_factura_id: input.facturaId,
+        p_items: input.items,
+        p_motivo: motivo,
+        p_caja_sesion_id: input.cajaSesionId ?? undefined,
+        p_metodo_reembolso: input.metodoReembolso,
+        p_reintegrar: input.reintegrar,
+        p_total_cliente: input.totalCliente ?? undefined,
+      }),
+    'No se pudo registrar la devolución.'
+  )
+  if (!res.success) return res
+  return { success: true, data: (res.data && typeof res.data === 'object' ? res.data : {}) as ResultadoDevolucionBD }
 }

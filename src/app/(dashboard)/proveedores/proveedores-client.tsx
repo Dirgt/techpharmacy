@@ -34,6 +34,7 @@ import {
 } from 'lucide-react'
 import { createProveedor, updateProveedor } from '@/app/actions/tesoreria'
 import { formatCurrency } from '@/lib/utils'
+import { DevolucionesProveedor } from '@/components/proveedores/devoluciones-proveedor'
 import {
   Dialog,
   DialogContent,
@@ -356,6 +357,8 @@ export default function ProveedoresClient({
           </div>
         </div>
       </section>
+
+      <DevolucionesProveedor />
 
       {/* 2. KPI CARDS DE RELACIÓN CON PROVEEDORES */}
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

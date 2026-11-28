@@ -18,6 +18,7 @@ import {
 import { toast } from 'sonner'
 import { IngresosGastosChart } from '@/components/reportes/ingresos-gastos-chart'
 import { TopProductosChart } from '@/components/reportes/top-productos-chart'
+import { GananciasTab } from '@/components/reportes/ganancias-tab'
 import { formatCurrency } from '@/lib/utils'
 import { getBogotaMonthString } from '@/lib/date/bogota'
 import {
@@ -47,7 +48,16 @@ interface ReporteGasto {
   tipo: string | null
 }
 
+interface ReporteDevolucion {
+  total: number | null
+  reembolso: number | null
+  metodo_reembolso: string | null
+}
+
+type TabReportes = 'resumen' | 'ganancias' | 'cajas' | 'pedido' | 'auditoria'
+
 export default function ReportesClient({
+  tabInicial = 'resumen',
   reporte,
   chartData,
   topData,
@@ -55,7 +65,13 @@ export default function ReportesClient({
   logsAuditoria = [],
   historialCajas = [],
 }: {
-  reporte: { facturas: ReporteFactura[]; compras: ReporteCompra[]; gastos: ReporteGasto[] }
+  tabInicial?: TabReportes
+  reporte: {
+    facturas: ReporteFactura[]
+    compras: ReporteCompra[]
+    gastos: ReporteGasto[]
+    devoluciones?: ReporteDevolucion[]
+  }
   chartData: { fecha: string; ingresos: number; gastos: number }[]
   topData: { name: string; ventas: number }[]
   pedidoSugerido?: PedidoSugeridoItem[]
@@ -63,7 +79,8 @@ export default function ReportesClient({
   historialCajas?: HistorialCajaItem[]
 }) {
   const { facturas, compras, gastos } = reporte
-  const [activeTab, setActiveTab] = useState<'resumen' | 'cajas' | 'pedido' | 'auditoria'>('resumen')
+  const devoluciones = useMemo(() => reporte.devoluciones ?? [], [reporte.devoluciones])
+  const [activeTab, setActiveTab] = useState<TabReportes>(tabInicial)
   const [exportingMes, setExportingMes] = useState(false)
   const [mesContable, setMesContable] = useState(() => getBogotaMonthString())
   const [searchLog, setSearchLog] = useState('')
@@ -107,16 +124,25 @@ export default function ReportesClient({
       else gastosOperativos += m
     })
 
-    const totalIngresos = ventasEfectivo + ventasTarjeta + ventasTransferencia
+    // Devoluciones del día: restan del total vendido; el efectivo entregado sale de caja.
+    let devolucionesTotal = 0,
+      devolucionesEfectivo = 0
+    devoluciones.forEach((d) => {
+      devolucionesTotal += Number(d.total) || 0
+      if (d.metodo_reembolso === 'efectivo') devolucionesEfectivo += Number(d.reembolso) || 0
+    })
+
+    const totalIngresos = ventasEfectivo + ventasTarjeta + ventasTransferencia - devolucionesTotal
     const totalEgresos = comprasEfectivo + comprasOtros + gastosOperativos + gastosNomina
     const plNeto = totalIngresos - totalEgresos
-    const flujoCaja = ventasEfectivo - comprasEfectivo - gastosOperativos - gastosNomina
+    const flujoCaja = ventasEfectivo - devolucionesEfectivo - comprasEfectivo - gastosOperativos - gastosNomina
 
     return {
       ventasEfectivo,
       ventasTarjeta,
       ventasTransferencia,
       totalIngresos,
+      devolucionesTotal,
       comprasEfectivo,
       comprasOtros,
       gastosOperativos,
@@ -125,7 +151,7 @@ export default function ReportesClient({
       plNeto,
       flujoCaja,
     }
-  }, [facturas, compras, gastos])
+  }, [facturas, compras, gastos, devoluciones])
 
   const filteredLogs = useMemo(() => {
     const q = searchLog.trim().toLowerCase()
@@ -179,6 +205,7 @@ export default function ReportesClient({
         'Descuento',
         'IVA',
         'Total',
+        'Total Devuelto',
         'Monto Abonado',
       ].join(';')
 
@@ -198,6 +225,7 @@ export default function ReportesClient({
           f.descuento_monto || 0,
           f.iva_total || 0,
           f.total || 0,
+          f.total_devuelto || 0,
           f.monto_abonado || 0,
         ].join(';')
       )
@@ -255,6 +283,17 @@ export default function ReportesClient({
           >
             <BarChart3 className="w-4 h-4" />
             Resumen Financiero
+          </button>
+          <button
+            onClick={() => setActiveTab('ganancias')}
+            className={`px-4 py-2.5 rounded-xl text-sm font-black transition-colors flex items-center gap-2 ${
+              activeTab === 'ganancias'
+                ? 'bg-emerald-700 text-white shadow-sm'
+                : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+            }`}
+          >
+            <TrendingUp className="w-4 h-4" />
+            Ganancias
           </button>
           <button
             onClick={() => setActiveTab('cajas')}
@@ -415,6 +454,14 @@ export default function ReportesClient({
                     {formatCurrency(finanzas.ventasTransferencia)}
                   </span>
                 </div>
+                {finanzas.devolucionesTotal > 0 && (
+                  <div className="flex justify-between items-center p-4 bg-amber-50 rounded-2xl border border-amber-100">
+                    <span className="font-bold text-amber-800">Devoluciones del día</span>
+                    <span className="font-black text-amber-800">
+                      − {formatCurrency(finanzas.devolucionesTotal)}
+                    </span>
+                  </div>
+                )}
                 <div className="flex justify-between items-center p-4 bg-emerald-50 text-emerald-700 rounded-2xl border border-emerald-100">
                   <span className="font-black uppercase text-xs tracking-widest">Total Ingresos</span>
                   <span className="font-black text-xl">
@@ -505,6 +552,8 @@ export default function ReportesClient({
           </div>
         </div>
       )}
+
+      {activeTab === 'ganancias' && <GananciasTab />}
 
       {activeTab === 'cajas' && (
         <div className="space-y-6">

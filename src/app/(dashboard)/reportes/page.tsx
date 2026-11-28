@@ -12,9 +12,15 @@ import ReportesClient from './reportes-client'
 
 export const dynamic = 'force-dynamic'
 
-export default async function ReportesPage() {
+export default async function ReportesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string | string[] }>
+}) {
   const auth = await requireAdmin()
   if (!auth.ok) redirect('/dashboard')
+  const { tab } = await searchParams
+  const tabInicial = tab === 'ganancias' ? 'ganancias' : 'resumen'
 
   const [reporteRes, chartRes, topRes, pedidoRes, logsRes, cajasRes] = await Promise.all([
     getReporteFinancieroDiario(),
@@ -28,7 +34,7 @@ export default async function ReportesPage() {
   const reporte =
     reporteRes.success && reporteRes.data
       ? reporteRes.data
-      : { facturas: [], compras: [], gastos: [] }
+      : { facturas: [], compras: [], gastos: [], devoluciones: [] }
   const chartData = chartRes.success && chartRes.data ? chartRes.data : []
   const topData = topRes.success && topRes.data ? topRes.data : []
   const pedidoSugerido = pedidoRes.success ? pedidoRes.data : []
@@ -43,12 +49,13 @@ export default async function ReportesPage() {
             Reportes, Analíticas y Auditoría
           </h1>
           <p className="text-slate-500 font-bold mt-1">
-            Resumen financiero, arqueos de caja, pedido sugerido y bitácora de actividad
+            Resumen financiero, ganancias, arqueos de caja, pedido sugerido y bitácora de actividad
           </p>
         </div>
       </div>
 
       <ReportesClient
+        tabInicial={tabInicial}
         reporte={reporte}
         chartData={chartData}
         topData={topData}

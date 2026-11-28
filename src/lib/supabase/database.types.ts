@@ -64,6 +64,35 @@ export type Database = {
           },
         ]
       }
+      api_rate_limits: {
+        Row: {
+          api_key_id: string
+          request_count: number
+          updated_at: string
+          window_started_at: string
+        }
+        Insert: {
+          api_key_id: string
+          request_count?: number
+          updated_at?: string
+          window_started_at?: string
+        }
+        Update: {
+          api_key_id?: string
+          request_count?: number
+          updated_at?: string
+          window_started_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "api_rate_limits_api_key_id_fkey"
+            columns: ["api_key_id"]
+            isOneToOne: true
+            referencedRelation: "api_keys"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       auditoria_inventario: {
         Row: {
           accion: string
@@ -421,8 +450,243 @@ export type Database = {
           },
         ]
       }
+      devoluciones: {
+        Row: {
+          abono_credito: number
+          caja_sesion_id: string | null
+          costo: number
+          created_at: string
+          drogueria_id: string
+          estimado: boolean
+          factura_id: string
+          id: string
+          items: Json
+          iva: number
+          metodo_reembolso: string | null
+          motivo: string
+          neto: number
+          reembolso: number
+          registrado_por: string | null
+          reintegrado: boolean
+          total: number
+        }
+        Insert: {
+          abono_credito?: number
+          caja_sesion_id?: string | null
+          costo?: number
+          created_at?: string
+          drogueria_id: string
+          estimado?: boolean
+          factura_id: string
+          id?: string
+          items: Json
+          iva: number
+          metodo_reembolso?: string | null
+          motivo: string
+          neto: number
+          reembolso?: number
+          registrado_por?: string | null
+          reintegrado?: boolean
+          total: number
+        }
+        Update: {
+          abono_credito?: number
+          caja_sesion_id?: string | null
+          costo?: number
+          created_at?: string
+          drogueria_id?: string
+          estimado?: boolean
+          factura_id?: string
+          id?: string
+          items?: Json
+          iva?: number
+          metodo_reembolso?: string | null
+          motivo?: string
+          neto?: number
+          reembolso?: number
+          registrado_por?: string | null
+          reintegrado?: boolean
+          total?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "devoluciones_caja_sesion_id_fkey"
+            columns: ["caja_sesion_id"]
+            isOneToOne: false
+            referencedRelation: "caja_sesiones"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "devoluciones_drogueria_id_fkey"
+            columns: ["drogueria_id"]
+            isOneToOne: false
+            referencedRelation: "droguerias"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "devoluciones_factura_id_fkey"
+            columns: ["factura_id"]
+            isOneToOne: false
+            referencedRelation: "facturas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "devoluciones_factura_id_fkey"
+            columns: ["factura_id"]
+            isOneToOne: false
+            referencedRelation: "vista_cartera"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      devoluciones_proveedor: {
+        Row: {
+          blisters: number
+          cajas: number
+          costo_total: number
+          created_at: string
+          created_by: string | null
+          detalle: string | null
+          drogueria_id: string
+          estado: string
+          fecha_vencimiento: string | null
+          id: string
+          inventario_id: string | null
+          lote: string
+          lote_id: string | null
+          motivo: string
+          nota_credito_numero: string | null
+          nota_credito_valor: number | null
+          producto_id: string | null
+          producto_nombre: string
+          proveedor_id: string | null
+          proveedor_nombre: string
+          resolucion_detalle: string | null
+          resuelta_at: string | null
+          resuelta_por: string | null
+          unidades: number
+        }
+        Insert: {
+          blisters?: number
+          cajas?: number
+          costo_total?: number
+          created_at?: string
+          created_by?: string | null
+          detalle?: string | null
+          drogueria_id: string
+          estado?: string
+          fecha_vencimiento?: string | null
+          id?: string
+          inventario_id?: string | null
+          lote: string
+          lote_id?: string | null
+          motivo: string
+          nota_credito_numero?: string | null
+          nota_credito_valor?: number | null
+          producto_id?: string | null
+          producto_nombre: string
+          proveedor_id?: string | null
+          proveedor_nombre: string
+          resolucion_detalle?: string | null
+          resuelta_at?: string | null
+          resuelta_por?: string | null
+          unidades?: number
+        }
+        Update: {
+          blisters?: number
+          cajas?: number
+          costo_total?: number
+          created_at?: string
+          created_by?: string | null
+          detalle?: string | null
+          drogueria_id?: string
+          estado?: string
+          fecha_vencimiento?: string | null
+          id?: string
+          inventario_id?: string | null
+          lote?: string
+          lote_id?: string | null
+          motivo?: string
+          nota_credito_numero?: string | null
+          nota_credito_valor?: number | null
+          producto_id?: string | null
+          producto_nombre?: string
+          proveedor_id?: string | null
+          proveedor_nombre?: string
+          resolucion_detalle?: string | null
+          resuelta_at?: string | null
+          resuelta_por?: string | null
+          unidades?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "devoluciones_proveedor_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "devoluciones_proveedor_drogueria_id_fkey"
+            columns: ["drogueria_id"]
+            isOneToOne: false
+            referencedRelation: "droguerias"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "devoluciones_proveedor_inventario_id_fkey"
+            columns: ["inventario_id"]
+            isOneToOne: false
+            referencedRelation: "inventario"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "devoluciones_proveedor_inventario_id_fkey"
+            columns: ["inventario_id"]
+            isOneToOne: false
+            referencedRelation: "vista_inventario_completo"
+            referencedColumns: ["inventario_id"]
+          },
+          {
+            foreignKeyName: "devoluciones_proveedor_lote_id_fkey"
+            columns: ["lote_id"]
+            isOneToOne: false
+            referencedRelation: "inventario_lotes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "devoluciones_proveedor_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
+            referencedRelation: "productos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "devoluciones_proveedor_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
+            referencedRelation: "vista_inventario_completo"
+            referencedColumns: ["producto_id"]
+          },
+          {
+            foreignKeyName: "devoluciones_proveedor_proveedor_id_fkey"
+            columns: ["proveedor_id"]
+            isOneToOne: false
+            referencedRelation: "proveedores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "devoluciones_proveedor_resuelta_por_fkey"
+            columns: ["resuelta_por"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       droguerias: {
         Row: {
+          config_ambiental: Json
           created_at: string | null
           descuento_max_vendedor: number
           direccion: string | null
@@ -444,6 +708,7 @@ export type Database = {
           url_personalizada: string | null
         }
         Insert: {
+          config_ambiental?: Json
           created_at?: string | null
           descuento_max_vendedor?: number
           direccion?: string | null
@@ -465,6 +730,7 @@ export type Database = {
           url_personalizada?: string | null
         }
         Update: {
+          config_ambiental?: Json
           created_at?: string | null
           descuento_max_vendedor?: number
           direccion?: string | null
@@ -557,6 +823,7 @@ export type Database = {
           cantidad_blisters: number | null
           cantidad_cajas: number | null
           cantidad_unidades: number | null
+          costo: number | null
           drogueria_id: string
           factura_id: string | null
           id: string
@@ -564,12 +831,14 @@ export type Database = {
           iva_porcentaje: number
           lotes_consumidos: Json | null
           precio_unitario: number
+          precios: Json | null
           producto_id: string | null
         }
         Insert: {
           cantidad_blisters?: number | null
           cantidad_cajas?: number | null
           cantidad_unidades?: number | null
+          costo?: number | null
           drogueria_id?: string
           factura_id?: string | null
           id?: string
@@ -577,12 +846,14 @@ export type Database = {
           iva_porcentaje?: number
           lotes_consumidos?: Json | null
           precio_unitario: number
+          precios?: Json | null
           producto_id?: string | null
         }
         Update: {
           cantidad_blisters?: number | null
           cantidad_cajas?: number | null
           cantidad_unidades?: number | null
+          costo?: number | null
           drogueria_id?: string
           factura_id?: string | null
           id?: string
@@ -590,6 +861,7 @@ export type Database = {
           iva_porcentaje?: number
           lotes_consumidos?: Json | null
           precio_unitario?: number
+          precios?: Json | null
           producto_id?: string | null
         }
         Relationships: [
@@ -658,6 +930,7 @@ export type Database = {
           subtotal_bruto: number | null
           tipo_venta: string | null
           total: number | null
+          total_devuelto: number
           vendedor_id: string
         }
         Insert: {
@@ -687,6 +960,7 @@ export type Database = {
           subtotal_bruto?: number | null
           tipo_venta?: string | null
           total?: number | null
+          total_devuelto?: number
           vendedor_id: string
         }
         Update: {
@@ -716,6 +990,7 @@ export type Database = {
           subtotal_bruto?: number | null
           tipo_venta?: string | null
           total?: number | null
+          total_devuelto?: number
           vendedor_id?: string
         }
         Relationships: [
@@ -792,9 +1067,9 @@ export type Database = {
       }
       inventario: {
         Row: {
-          blisters: number | null
-          blisters_por_caja: number | null
-          cajas: number | null
+          blisters: number
+          blisters_por_caja: number
+          cajas: number
           created_at: string | null
           drogueria_id: string
           fecha_vencimiento: string | null
@@ -811,15 +1086,15 @@ export type Database = {
           seccion: string | null
           stock_minimo: number | null
           ubicacion: string | null
-          unidades: number | null
-          unidades_por_blister: number | null
+          unidades: number
+          unidades_por_blister: number
           updated_at: string | null
           usuario_id: string | null
         }
         Insert: {
-          blisters?: number | null
-          blisters_por_caja?: number | null
-          cajas?: number | null
+          blisters?: number
+          blisters_por_caja?: number
+          cajas?: number
           created_at?: string | null
           drogueria_id?: string
           fecha_vencimiento?: string | null
@@ -836,15 +1111,15 @@ export type Database = {
           seccion?: string | null
           stock_minimo?: number | null
           ubicacion?: string | null
-          unidades?: number | null
-          unidades_por_blister?: number | null
+          unidades?: number
+          unidades_por_blister?: number
           updated_at?: string | null
           usuario_id?: string | null
         }
         Update: {
-          blisters?: number | null
-          blisters_por_caja?: number | null
-          cajas?: number | null
+          blisters?: number
+          blisters_por_caja?: number
+          cajas?: number
           created_at?: string | null
           drogueria_id?: string
           fecha_vencimiento?: string | null
@@ -861,8 +1136,8 @@ export type Database = {
           seccion?: string | null
           stock_minimo?: number | null
           ubicacion?: string | null
-          unidades?: number | null
-          unidades_por_blister?: number | null
+          unidades?: number
+          unidades_por_blister?: number
           updated_at?: string | null
           usuario_id?: string | null
         }
@@ -1006,6 +1281,30 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      login_rate_limits: {
+        Row: {
+          attempts: number
+          blocked_until: string | null
+          key_hash: string
+          updated_at: string
+          window_started_at: string
+        }
+        Insert: {
+          attempts?: number
+          blocked_until?: string | null
+          key_hash: string
+          updated_at?: string
+          window_started_at?: string
+        }
+        Update: {
+          attempts?: number
+          blocked_until?: string | null
+          key_hash?: string
+          updated_at?: string
+          window_started_at?: string
+        }
+        Relationships: []
       }
       logs_actividad: {
         Row: {
@@ -1194,6 +1493,66 @@ export type Database = {
           },
         ]
       }
+      registros_ambientales: {
+        Row: {
+          area: string
+          created_at: string
+          drogueria_id: string
+          fecha: string
+          humedad: number | null
+          id: string
+          jornada: string
+          observaciones: string | null
+          registrado_nombre: string
+          registrado_por: string | null
+          temperatura: number
+          updated_at: string
+        }
+        Insert: {
+          area?: string
+          created_at?: string
+          drogueria_id: string
+          fecha: string
+          humedad?: number | null
+          id?: string
+          jornada: string
+          observaciones?: string | null
+          registrado_nombre: string
+          registrado_por?: string | null
+          temperatura: number
+          updated_at?: string
+        }
+        Update: {
+          area?: string
+          created_at?: string
+          drogueria_id?: string
+          fecha?: string
+          humedad?: number | null
+          id?: string
+          jornada?: string
+          observaciones?: string | null
+          registrado_nombre?: string
+          registrado_por?: string | null
+          temperatura?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "registros_ambientales_drogueria_id_fkey"
+            columns: ["drogueria_id"]
+            isOneToOne: false
+            referencedRelation: "droguerias"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "registros_ambientales_registrado_por_fkey"
+            columns: ["registrado_por"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       vista_cartera: {
@@ -1218,6 +1577,7 @@ export type Database = {
           subtotal_bruto: number | null
           tipo_venta: string | null
           total_con_descuento: number | null
+          total_devuelto: number | null
           total_sin_descuento: number | null
           vendedor: string | null
         }
@@ -1256,6 +1616,7 @@ export type Database = {
       }
     }
     Functions: {
+      actualizar_config_ambiental: { Args: { p_config: Json }; Returns: Json }
       actualizar_datos_fiscales_sede: {
         Args: {
           p_direccion?: string
@@ -1276,14 +1637,22 @@ export type Database = {
         Args: { p_factura_id: string; p_motivo?: string }
         Returns: Json
       }
+      bitacora_inventario: {
+        Args: { p_inventario_id: string; p_limite?: number }
+        Returns: {
+          accion: string
+          created_at: string
+          detalles: string
+          id: string
+          operador: string
+        }[]
+      }
+      catalogo_sync: { Args: { p_desde?: string }; Returns: Json }
       cerrar_caja_tx: {
         Args: { p_caja_id: string; p_monto_cierre: number }
         Returns: Json
       }
-      check_login_rate_limit: {
-        Args: { p_key_hash: string }
-        Returns: Json
-      }
+      check_login_rate_limit: { Args: { p_key_hash: string }; Returns: Json }
       clear_login_rate_limit: {
         Args: { p_key_hash: string }
         Returns: undefined
@@ -1330,64 +1699,37 @@ export type Database = {
         }
         Returns: Json
       }
-      bitacora_inventario: {
-        Args: { p_inventario_id: string; p_limite?: number }
-        Returns: {
-          accion: string
-          created_at: string | null
-          detalles: string | null
-          id: string
-          operador: string | null
-        }[]
-      }
-      catalogo_sync: {
-        Args: { p_desde?: string }
-        Returns: Json
-      }
-      dashboard_resumen: {
-        Args: never
-        Returns: Json
-      }
-      pedido_sugerido: {
-        Args: never
-        Returns: {
-          codigo: string
-          laboratorio: string
-          nombre: string
-          principio_activo: string | null
-          producto_id: string
-          stock_actual_cajas: number
-          stock_minimo: number
-          sugerido_cajas: number
-          ventas_30d_cajas: number
-        }[]
-      }
-      serie_ingresos_gastos: {
-        Args: { p_dias?: number }
-        Returns: {
-          fecha: string
-          gastos: number
-          ingresos: number
-        }[]
-      }
       dar_baja_lote_tx: {
         Args: { p_lote_id: string; p_motivo?: string }
         Returns: Json
       }
-      get_current_drogueria_id: { Args: never; Returns: string }
-      platform_tenant_metrics: {
-        Args: never
-        Returns: {
-          cajas_abiertas: number
-          clientes_count: number
-          compras_count: number
-          drogueria_id: string
-          facturas_count: number
-          productos_count: number
-          ultima_factura_at: string | null
-          volumen_facturado: number
-        }[]
+      dashboard_resumen: { Args: never; Returns: Json }
+      devolver_a_proveedor_tx: {
+        Args: {
+          p_blisters: number
+          p_cajas: number
+          p_detalle?: string
+          p_lote_id: string
+          p_motivo: string
+          p_proveedor_id: string
+          p_unidades: number
+        }
+        Returns: Json
       }
+      devolver_items_tx: {
+        Args: {
+          p_caja_sesion_id?: string
+          p_factura_id: string
+          p_items: Json
+          p_metodo_reembolso?: string
+          p_motivo: string
+          p_reintegrar?: boolean
+          p_total_cliente?: number
+        }
+        Returns: Json
+      }
+      get_current_drogueria_id: { Args: never; Returns: string }
+      get_current_user_role: { Args: never; Returns: string }
       get_public_tenant_by_host: {
         Args: { p_host?: string; p_subdominio?: string }
         Returns: {
@@ -1407,6 +1749,38 @@ export type Database = {
         }
         Returns: Json
       }
+      pedido_sugerido: {
+        Args: never
+        Returns: {
+          codigo: string
+          laboratorio: string
+          nombre: string
+          principio_activo: string
+          producto_id: string
+          stock_actual_cajas: number
+          stock_minimo: number
+          sugerido_cajas: number
+          ventas_30d_cajas: number
+        }[]
+      }
+      platform_tenant_metrics: {
+        Args: never
+        Returns: {
+          cajas_abiertas: number
+          clientes_count: number
+          compras_count: number
+          drogueria_id: string
+          facturas_count: number
+          productos_count: number
+          ultima_factura_at: string
+          volumen_facturado: number
+        }[]
+      }
+      pos_precio_venta: {
+        Args: { p_costo: number; p_margen: number }
+        Returns: number
+      }
+      record_login_failure: { Args: { p_key_hash: string }; Returns: Json }
       registrar_abono_factura_tx: {
         Args: {
           p_caja_sesion_id: string
@@ -1455,53 +1829,38 @@ export type Database = {
         }
         Returns: Json
       }
-      record_login_failure: {
-        Args: { p_key_hash: string }
+      registrar_lectura_ambiental: {
+        Args: {
+          p_area: string
+          p_fecha?: string
+          p_humedad?: number
+          p_jornada: string
+          p_observaciones?: string
+          p_temperatura: number
+        }
         Returns: Json
+      }
+      resolver_devolucion_proveedor_tx: {
+        Args: {
+          p_detalle?: string
+          p_estado: string
+          p_id: string
+          p_nota_numero?: string
+          p_nota_valor?: number
+        }
+        Returns: Json
+      }
+      serie_ingresos_gastos: {
+        Args: { p_dias?: number }
+        Returns: {
+          fecha: string
+          gastos: number
+          ingresos: number
+        }[]
       }
       sync_inventario_from_lotes: {
         Args: { p_inventario_id: string }
         Returns: undefined
-      }
-      ventas_por_producto: {
-        Args: { p_desde: string; p_limite?: number; p_orden?: string }
-        Returns: {
-          cajas_equivalentes: number
-          ingresos: number
-          nombre: string
-          producto_id: string
-          unidades_equivalentes: number
-        }[]
-      }
-      upsert_inventario_v2_tx: {
-        Args: {
-          p_blisters?: number
-          p_blisters_por_caja?: number
-          p_cajas?: number
-          p_codigo?: string
-          p_fecha_vencimiento?: string
-          p_inventario_id?: string
-          p_laboratorio_id?: string
-          p_lote?: string
-          p_margen_blister?: number
-          p_margen_unidad?: number
-          p_nombre?: string
-          p_porcentaje_ganancia?: number
-          p_precio_blister?: number
-          p_precio_caja?: number
-          p_precio_unidad?: number
-          p_principio_activo?: string
-          p_producto_id?: string
-          p_registro_invima?: string
-          p_seccion?: string
-          p_stock_minimo?: number
-          p_ubicacion?: string
-          p_unidades?: number
-          p_unidades_por_blister?: number
-          p_iva_porcentaje?: number
-          p_requiere_formula?: boolean
-        }
-        Returns: Json
       }
       upsert_inventario_tx: {
         Args: {
@@ -1530,6 +1889,61 @@ export type Database = {
           p_unidades_por_blister?: number
         }
         Returns: Json
+      }
+      upsert_inventario_v2_tx: {
+        Args: {
+          p_blisters?: number
+          p_blisters_por_caja?: number
+          p_cajas?: number
+          p_codigo?: string
+          p_fecha_vencimiento?: string
+          p_inventario_id?: string
+          p_iva_porcentaje?: number
+          p_laboratorio_id?: string
+          p_lote?: string
+          p_margen_blister?: number
+          p_margen_unidad?: number
+          p_nombre?: string
+          p_porcentaje_ganancia?: number
+          p_precio_blister?: number
+          p_precio_caja?: number
+          p_precio_unidad?: number
+          p_principio_activo?: string
+          p_producto_id?: string
+          p_registro_invima?: string
+          p_requiere_formula?: boolean
+          p_seccion?: string
+          p_stock_minimo?: number
+          p_ubicacion?: string
+          p_unidades?: number
+          p_unidades_por_blister?: number
+        }
+        Returns: Json
+      }
+      utilidad_movimientos: {
+        Args: { p_desde: string; p_hasta: string }
+        Returns: {
+          cajas: number
+          costo: number
+          estimado: boolean
+          fecha: string
+          producto_id: string
+          ventas: number
+        }[]
+      }
+      utilidad_resumen: {
+        Args: { p_desde: string; p_hasta: string }
+        Returns: Json
+      }
+      ventas_por_producto: {
+        Args: { p_desde: string; p_limite?: number; p_orden?: string }
+        Returns: {
+          cajas_equivalentes: number
+          ingresos: number
+          nombre: string
+          producto_id: string
+          unidades_equivalentes: number
+        }[]
       }
     }
     Enums: {

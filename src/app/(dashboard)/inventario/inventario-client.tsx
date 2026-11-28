@@ -13,13 +13,15 @@ import {
 import { format, isAfter, isBefore, addDays, parseISO } from 'date-fns'
 import { es } from 'date-fns/locale/es'
 import { toast } from 'sonner'
-import { upsertInventario, createLaboratorio, getAuditoria, importarInventarioMasivo, darBajaLote } from '@/app/actions/inventario'
+import { upsertInventario, createLaboratorio, getAuditoria, darBajaLote } from '@/app/actions/inventario'
 import {
   CsvInventarioRow,
   CsvParseError,
   generateInventarioCsvTemplate,
-  parseInventarioCsv,
 } from '@/lib/inventario/csv-import'
+import { descargarPlantillaExcel, leerArchivoInventario } from '@/lib/inventario/excel'
+import { importarInventarioNavegador } from '@/lib/inventario/importar-navegador'
+import { DevolucionProveedorForm } from '@/components/inventario/devolucion-proveedor-form'
 import type { NormalizedLoteStock } from '@/lib/inventario/fraccionamiento'
 import { Database } from '@/lib/supabase/database.types'
 import { calculatePV, formatCurrency } from '@/lib/utils'
@@ -39,6 +41,10 @@ interface InventarioClientProps {
   laboratorios: LaboratorioRow[]
   /** Se llama tras guardar, importar o dar de baja (el catálogo local se pone al día). */
   onDatosCambiados?: () => void
+  /** Droguería activa (la importación crea laboratorios en ella). */
+  drogueriaId?: string | null
+  /** Solo un administrador modifica inventario y devuelve lotes al proveedor. */
+  esAdmin?: boolean
 }
 
 // --- COMPONENTE NUMERICO MEJORADO ---
@@ -161,7 +167,13 @@ const PVPInput = ({ label, cost, margin, marginKey, setFormData, calculatePV }: 
   );
 }
 
-export default function InventarioClient({ initialData, laboratorios, onDatosCambiados }: InventarioClientProps) {
+export default function InventarioClient({
+  initialData,
+  laboratorios,
+  onDatosCambiados,
+  drogueriaId = null,
+  esAdmin = false,
+}: InventarioClientProps) {
   const router = useRouter()
   const refrescar = () => (onDatosCambiados ? onDatosCambiados() : router.refresh())
   const [data, setData] = useState(initialData)
@@ -185,8 +197,12 @@ export default function InventarioClient({ initialData, laboratorios, onDatosCam
   const [importErrors, setImportErrors] = useState<CsvParseError[]>([])
   const [importFileName, setImportFileName] = useState('')
   const [importingCsv, setImportingCsv] = useState(false)
+  const [leyendoArchivo, setLeyendoArchivo] = useState(false)
+  const [progresoImportacion, setProgresoImportacion] = useState<{ hechos: number; total: number } | null>(null)
+  const [erroresImportacion, setErroresImportacion] = useState<string[]>([])
 
   const [lotesModalProduct, setLotesModalProduct] = useState<InventarioRow | null>(null)
+  const [devolviendoLoteId, setDevolviendoLoteId] = useState<string | null>(null)
   const [confirmingBajaLoteId, setConfirmingBajaLoteId] = useState<string | null>(null)
   const [bajaMotivo, setBajaMotivo] = useState('Vencimiento / Retiro sanitario')
   const [bajaLoadingId, setBajaLoadingId] = useState<string | null>(null)
@@ -314,7 +330,16 @@ export default function InventarioClient({ initialData, laboratorios, onDatosCam
   // calculatePV movido arriba
 
   // --- EXPORTACIÓN ROBUSTA (COMPATIBILIDAD EXCEL TOTAL) ---
-  const handleDownloadTemplate = () => {
+  const handleDownloadTemplate = async () => {
+    try {
+      await descargarPlantillaExcel()
+      toast.success('Plantilla de Excel descargada')
+    } catch {
+      toast.error('No se pudo generar la plantilla. Intenta con la plantilla CSV.')
+    }
+  }
+
+  const handleDownloadCsvTemplate = () => {
     const csv = generateInventarioCsvTemplate()
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
     const url = URL.createObjectURL(blob)
@@ -332,38 +357,49 @@ export default function InventarioClient({ initialData, laboratorios, onDatosCam
     const file = e.target.files?.[0]
     if (!file) return
     setImportFileName(file.name)
-    const text = await file.text()
-    const parsed = parseInventarioCsv(text)
-    setImportRows(parsed.rows)
-    setImportErrors(parsed.errors)
+    setErroresImportacion([])
+    setLeyendoArchivo(true)
+    try {
+      const parsed = await leerArchivoInventario(file)
+      setImportRows(parsed.rows)
+      setImportErrors(parsed.errors)
+    } finally {
+      setLeyendoArchivo(false)
+    }
   }
 
+  // La importación va del navegador a Supabase (4 productos a la vez), sin pasar
+  // por funciones de Vercel. Volver a importar el mismo archivo no duplica nada.
   const handleConfirmImport = async () => {
-    if (importRows.length === 0) return
+    if (importRows.length === 0 || importingCsv) return
     setImportingCsv(true)
+    setErroresImportacion([])
+    setProgresoImportacion({ hechos: 0, total: importRows.length })
     try {
-      const res = await importarInventarioMasivo(importRows)
-      if (res.success) {
-        toast.success(
-          `Importación completada: ${res.importados} productos cargados${
-            res.fallidos > 0 ? ` (${res.fallidos} con error)` : ''
-          }`
+      const res = await importarInventarioNavegador(importRows, {
+        drogueriaId,
+        alAvanzar: (hechos, total) => setProgresoImportacion({ hechos, total }),
+      })
+      if (res.importados > 0) refrescar()
+      if (res.sinConexion) {
+        toast.error(
+          `Se perdió la conexión: se cargaron ${res.importados} de ${importRows.length}. Vuelve a importar el archivo cuando haya internet; los ya cargados no se duplican.`
         )
-        if (res.errores.length > 0) {
-          toast.error(res.errores.slice(0, 3).join(' | '))
-        }
+      } else if (res.fallidos === 0) {
+        toast.success(`Importación completada: ${res.importados} productos cargados`)
         setIsImportModalOpen(false)
         setImportRows([])
         setImportErrors([])
         setImportFileName('')
-        refrescar()
       } else {
-        toast.error(res.errores[0] || 'No se pudieron importar los productos')
+        toast.error(`Se cargaron ${res.importados} productos; ${res.fallidos} tienen errores (revisa la lista).`)
       }
+      setErroresImportacion(res.errores)
     } catch {
-      toast.error('Error de conexión al importar CSV')
+      toast.error('Error de conexión al importar. Vuelve a intentarlo.')
     } finally {
       setImportingCsv(false)
+      setProgresoImportacion(null)
     }
   }
 
@@ -588,14 +624,15 @@ export default function InventarioClient({ initialData, laboratorios, onDatosCam
               setImportRows([])
               setImportErrors([])
               setImportFileName('')
+              setErroresImportacion([])
               setIsImportModalOpen(true)
             }}
-            className="w-full sm:w-auto justify-center px-6 py-4 lg:py-6 bg-emerald-50 border-2 border-emerald-200 rounded-[2rem] lg:rounded-[2.5rem] text-[10px] lg:text-xs font-black text-emerald-700 flex items-center gap-2 hover:bg-emerald-100 transition-all active:scale-95 shadow-sm whitespace-nowrap"
+            className="w-full sm:w-auto justify-center px-6 py-4 lg:py-6 bg-emerald-50 border-2 border-emerald-200 rounded-[2rem] lg:rounded-[2.5rem] text-sm font-black text-emerald-700 flex items-center gap-2 hover:bg-emerald-100 transition-all active:scale-95 shadow-sm whitespace-nowrap"
           >
-            <Upload className="w-4 h-4 lg:w-5 lg:h-5" /> IMPORTAR CSV / EXCEL
+            <Upload className="w-4 h-4 lg:w-5 lg:h-5" /> Importar Excel
           </button>
-          <button onClick={handleExport} className="w-full sm:w-auto justify-center px-6 lg:px-10 py-4 lg:py-6 bg-white border-2 border-slate-100 rounded-[2rem] lg:rounded-[2.5rem] text-[10px] lg:text-xs font-black text-slate-600 flex items-center gap-2 lg:gap-3 hover:border-indigo-600 hover:text-indigo-600 transition-all active:scale-95 shadow-sm">
-            <FileText className="w-4 h-4 lg:w-5 lg:h-5" /> AUDITORÍA EXCEL
+          <button onClick={handleExport} className="w-full sm:w-auto justify-center px-6 lg:px-10 py-4 lg:py-6 bg-white border-2 border-slate-100 rounded-[2rem] lg:rounded-[2.5rem] text-sm font-black text-slate-600 flex items-center gap-2 lg:gap-3 hover:border-indigo-600 hover:text-indigo-600 transition-all active:scale-95 shadow-sm">
+            <FileText className="w-4 h-4 lg:w-5 lg:h-5" /> Exportar inventario
           </button>
           <button
 
@@ -611,9 +648,9 @@ export default function InventarioClient({ initialData, laboratorios, onDatosCam
               setEsProductoUnico(false)
               setIsModalOpen(true)
             }}
-            className="w-full sm:w-auto justify-center bg-indigo-600 text-white px-8 lg:px-12 py-4 lg:py-6 rounded-[2rem] lg:rounded-[2.5rem] text-[11px] lg:text-sm font-black flex items-center gap-2 lg:gap-4 hover:bg-indigo-700 hover:shadow-2xl hover:shadow-indigo-200 transition-all active:scale-95 whitespace-nowrap"
+            className="w-full sm:w-auto justify-center bg-indigo-600 text-white px-8 lg:px-12 py-4 lg:py-6 rounded-[2rem] lg:rounded-[2.5rem] text-sm font-black flex items-center gap-2 lg:gap-4 hover:bg-indigo-700 hover:shadow-2xl hover:shadow-indigo-200 transition-all active:scale-95 whitespace-nowrap"
           >
-            <Plus className="w-5 h-5 lg:w-6 lg:h-6" /> AGREGAR PRODUCTO
+            <Plus className="w-5 h-5 lg:w-6 lg:h-6" /> Agregar producto
           </button>
         </div>
       </div>
@@ -1132,46 +1169,63 @@ export default function InventarioClient({ initialData, laboratorios, onDatosCam
                   <Upload className="w-5 h-5 text-emerald-600" />
                   Importación Masiva de Inventario
                 </h2>
-                <p className="text-xs text-slate-500 mt-1">
-                  Carga o actualiza hasta 500 productos desde Excel guardado como CSV (UTF-8 o punto y coma).
+                <p className="text-sm text-slate-500 mt-1">
+                  Carga o actualiza hasta 2.000 productos con la plantilla de Excel. Si un código ya existe, se
+                  actualiza y su stock queda con la cantidad del archivo.
                 </p>
               </div>
               <button
                 onClick={() => setIsImportModalOpen(false)}
-                className="p-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-500"
+                disabled={importingCsv}
+                aria-label="Cerrar"
+                className="p-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-500 disabled:opacity-40"
               >
                 <Plus className="w-5 h-5 rotate-45" />
               </button>
             </div>
 
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl bg-slate-50 border border-slate-200 p-4">
-              <div className="text-xs text-slate-600 space-y-0.5">
-                <p className="font-bold text-slate-800">Paso 1: Usa nuestra plantilla</p>
-                <p>Incluye columnas listas para abrir en Excel con código, nombre, laboratorio, stock y precios.</p>
+              <div className="text-sm text-slate-600 space-y-0.5">
+                <p className="font-bold text-slate-800">Paso 1: Descarga la plantilla y llénala</p>
+                <p>Trae una hoja de instrucciones. Solo código y nombre son obligatorios.</p>
               </div>
-              <button
-                type="button"
-                onClick={handleDownloadTemplate}
-                className="px-4 py-2.5 bg-white border border-slate-200 hover:border-indigo-500 hover:text-indigo-600 rounded-xl text-xs font-black inline-flex items-center gap-2 shrink-0 shadow-sm"
-              >
-                <Download className="w-4 h-4" />
-                Descargar Plantilla CSV
-              </button>
+              <div className="flex flex-col items-stretch sm:items-end gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleDownloadTemplate}
+                  className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-black inline-flex items-center justify-center gap-2 shadow-sm"
+                >
+                  <Download className="w-4 h-4" />
+                  Descargar plantilla Excel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDownloadCsvTemplate}
+                  className="text-xs font-bold text-slate-500 hover:text-indigo-600 underline underline-offset-2"
+                >
+                  o plantilla CSV
+                </button>
+              </div>
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-700 block">
-                Paso 2: Selecciona tu archivo `.csv`
+              <label htmlFor="archivo-importacion" className="text-sm font-bold text-slate-700 block">
+                Paso 2: Selecciona el archivo lleno (.xlsx o .csv)
               </label>
               <input
+                id="archivo-importacion"
                 type="file"
-                accept=".csv,text/csv"
+                accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                 onChange={handleCsvFileChange}
-                className="block w-full text-xs text-slate-600 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-black file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 border border-dashed border-slate-300 rounded-2xl p-3 cursor-pointer"
+                disabled={importingCsv}
+                className="block w-full text-sm text-slate-600 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-black file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 border border-dashed border-slate-300 rounded-2xl p-3 cursor-pointer"
               />
-              {importFileName && (
-                <p className="text-xs font-semibold text-slate-500">
-                  Archivo cargado: <span className="text-slate-800">{importFileName}</span>
+              {leyendoArchivo && (
+                <p className="text-sm font-semibold text-indigo-600 animate-pulse">Revisando el archivo...</p>
+              )}
+              {importFileName && !leyendoArchivo && (
+                <p className="text-sm font-semibold text-slate-500">
+                  Archivo: <span className="text-slate-800">{importFileName}</span>
                 </p>
               )}
             </div>
@@ -1235,23 +1289,51 @@ export default function InventarioClient({ initialData, laboratorios, onDatosCam
               </div>
             )}
 
+            {progresoImportacion && (
+              <div className="space-y-1.5" role="status" aria-live="polite">
+                <div className="flex justify-between text-sm font-bold text-slate-700">
+                  <span>Cargando productos...</span>
+                  <span>
+                    {progresoImportacion.hechos} de {progresoImportacion.total}
+                  </span>
+                </div>
+                <div className="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                  <div
+                    className="h-full bg-emerald-500 transition-all duration-300"
+                    style={{
+                      width: `${Math.round((progresoImportacion.hechos / Math.max(1, progresoImportacion.total)) * 100)}%`,
+                    }}
+                  />
+                </div>
+                <p className="text-xs text-slate-500">No cierres esta ventana hasta que termine.</p>
+              </div>
+            )}
+
+            {erroresImportacion.length > 0 && (
+              <div className="rounded-xl bg-rose-50 border border-rose-200 p-3 text-sm text-rose-700 space-y-1 max-h-36 overflow-y-auto">
+                <p className="font-black">No se cargaron estos productos:</p>
+                {erroresImportacion.map((err, idx) => (
+                  <p key={idx}>{err}</p>
+                ))}
+              </div>
+            )}
+
             <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
               <button
                 type="button"
                 onClick={() => setIsImportModalOpen(false)}
-                className="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-black"
+                disabled={importingCsv}
+                className="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-black disabled:opacity-50"
               >
-                Cancelar
+                {erroresImportacion.length > 0 ? 'Cerrar' : 'Cancelar'}
               </button>
               <button
                 type="button"
-                disabled={importingCsv || importRows.length === 0}
+                disabled={importingCsv || leyendoArchivo || importRows.length === 0}
                 onClick={handleConfirmImport}
-                className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black disabled:opacity-50"
+                className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-black disabled:opacity-50"
               >
-                {importingCsv
-                  ? 'Importando productos...'
-                  : `Importar ${importRows.length} Productos`}
+                {importingCsv ? 'Importando...' : `Importar ${importRows.length.toLocaleString('es-CO')} productos`}
               </button>
             </div>
           </div>
@@ -1333,18 +1415,31 @@ export default function InventarioClient({ initialData, laboratorios, onDatosCam
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-3">
-                          <div className="inline-flex items-center gap-2 bg-white border border-slate-200 px-3 py-1.5 rounded-xl text-xs font-black text-slate-800">
+                        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                          <div className="inline-flex items-center gap-2 bg-white border border-slate-200 px-3 py-1.5 rounded-xl text-sm font-black text-slate-800">
                             <span>{loteItem.cajas}C</span>
                             <span className="text-slate-300">|</span>
                             <span>{loteItem.blisters}B</span>
                             <span className="text-slate-300">|</span>
                             <span>{loteItem.unidades}U</span>
                           </div>
+                          {loteItem.id && esAdmin && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setConfirmingBajaLoteId(null)
+                                setDevolviendoLoteId(devolviendoLoteId === loteItem.id ? null : loteItem.id!)
+                              }}
+                              className="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-sm font-black inline-flex items-center gap-1"
+                            >
+                              Devolver al proveedor
+                            </button>
+                          )}
                           {loteItem.id && (
                             <button
                               type="button"
                               onClick={() => {
+                                setDevolviendoLoteId(null)
                                 setConfirmingBajaLoteId(
                                   isConfirming ? null : loteItem.id || `idx-${idx}`
                                 )
@@ -1362,6 +1457,22 @@ export default function InventarioClient({ initialData, laboratorios, onDatosCam
                           )}
                         </div>
                       </div>
+
+                      {devolviendoLoteId === loteItem.id && loteItem.id && (
+                        <DevolucionProveedorForm
+                          lote={{ ...loteItem, id: loteItem.id }}
+                          productoId={lotesModalProduct.producto_id ?? null}
+                          bpc={Number(lotesModalProduct.blisters_por_caja) || 1}
+                          upb={Number(lotesModalProduct.unidades_por_blister) || 1}
+                          precioCaja={lotesModalProduct.precio_caja ?? null}
+                          onCancelar={() => setDevolviendoLoteId(null)}
+                          onRegistrada={() => {
+                            setDevolviendoLoteId(null)
+                            setLotesModalProduct(null)
+                            refrescar()
+                          }}
+                        />
+                      )}
 
                       {isConfirming && loteItem.id && (
                         <div className="rounded-xl bg-white border border-rose-200 p-3 flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">

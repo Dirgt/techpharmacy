@@ -99,16 +99,29 @@ export function validateAndNormalizePago(input: ValidatePagoInput): ValidatePago
   }
 }
 
-export function getFacturaEfectivoReal(factura: {
+type FacturaCaja = {
   estado_pago?: string | null
   tipo_venta?: string | null
   metodo_pago?: string | null
   total?: number | null
   pago_efectivo?: number | null
   monto_abonado?: number | null
-}): number {
+  total_devuelto?: number | null
+}
+
+/**
+ * Efectivo que una venta dejó en la caja donde se registró (mismo criterio que
+ * cerrar_caja_tx). Un crédito pagado con abonos cuenta por sus abonos, y uno saldado
+ * con una devolución no dejó efectivo.
+ */
+export function getFacturaEfectivoReal(factura: FacturaCaja): number {
   if (factura.estado_pago !== 'pagado') return 0
-  if (factura.tipo_venta !== 'contado' && (Number(factura.monto_abonado) || 0) > 0) return 0
+  if (
+    factura.tipo_venta !== 'contado' &&
+    ((Number(factura.monto_abonado) || 0) > 0 || (Number(factura.total_devuelto) || 0) > 0)
+  ) {
+    return 0
+  }
 
   if (factura.metodo_pago === 'mixto') {
     return Number(factura.pago_efectivo) || 0
@@ -120,29 +133,26 @@ export function getFacturaEfectivoReal(factura: {
   return 0
 }
 
+/** Efectivo de las ventas de la sesión (el mismo valor que suma cerrar_caja_tx). */
+export function calcularVentasEfectivoCaja(facturas: FacturaCaja[]): number {
+  return facturas.reduce((sum, f) => sum + getFacturaEfectivoReal(f), 0)
+}
+
 export function calcularEfectivoEsperadoCaja(params: {
   montoApertura: number
-  facturasSesion: Array<{
-    estado_pago?: string | null
-    tipo_venta?: string | null
-    metodo_pago?: string | null
-    total?: number | null
-    pago_efectivo?: number | null
-    monto_abonado?: number | null
-  }>
+  facturasSesion: FacturaCaja[]
   abonosEfectivoTotal: number
   gastosEfectivoTotal: number
   comprasEfectivoTotal: number
+  /** Dinero entregado en efectivo por devoluciones registradas en esta caja. */
+  devolucionesEfectivoTotal?: number
 }): number {
-  const ventasEfectivo = params.facturasSesion.reduce(
-    (sum, f) => sum + getFacturaEfectivoReal(f),
-    0
-  )
   return (
     (Number(params.montoApertura) || 0) +
-    ventasEfectivo +
+    calcularVentasEfectivoCaja(params.facturasSesion) +
     (Number(params.abonosEfectivoTotal) || 0) -
     (Number(params.gastosEfectivoTotal) || 0) -
-    (Number(params.comprasEfectivoTotal) || 0)
+    (Number(params.comprasEfectivoTotal) || 0) -
+    (Number(params.devolucionesEfectivoTotal) || 0)
   )
 }

@@ -25,9 +25,9 @@ export default async function DashboardLayout({
   const userName = profile?.full_name || session?.user?.email || 'Usuario'
 
   return (
-    <div className="flex h-screen bg-background overflow-hidden">
+    <div className="flex h-screen bg-background overflow-hidden print:block print:h-auto print:overflow-visible">
       {/* Desktop Sidebar */}
-      <div className="hidden md:flex flex-shrink-0 border-r border-border">
+      <div className="hidden md:flex flex-shrink-0 border-r border-border print:hidden">
         <Sidebar
           role={userRole}
           drogueriaNombre={drogueriaNombre}
@@ -36,9 +36,9 @@ export default async function DashboardLayout({
       </div>
 
       {/* Main Content Area */}
-      <div className="flex flex-col flex-1 w-0 overflow-hidden">
+      <div className="flex flex-col flex-1 w-0 overflow-hidden print:block print:w-auto print:overflow-visible">
         {/* Top Header */}
-        <header className="h-16 border-b border-border bg-white/80 backdrop-blur-md flex items-center justify-between px-4 md:px-8 z-20 shrink-0 gap-3">
+        <header className="h-16 border-b border-border bg-white/80 backdrop-blur-md flex items-center justify-between px-4 md:px-8 z-20 shrink-0 gap-3 print:hidden">
           <div className="flex items-center gap-3 min-w-0">
             <MobileNav
               role={userRole}
@@ -110,7 +110,7 @@ export default async function DashboardLayout({
           </div>
         </header>
 
-        <main className="flex-1 relative overflow-y-auto focus:outline-none p-4 md:p-6 lg:p-8 bg-slate-50/70">
+        <main className="flex-1 relative overflow-y-auto focus:outline-none p-4 md:p-6 lg:p-8 bg-slate-50/70 print:overflow-visible print:p-0 print:bg-white">
           <div className="max-w-[1600px] mx-auto w-full">
             {children}
           </div>

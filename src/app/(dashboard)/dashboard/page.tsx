@@ -28,6 +28,7 @@ type ResumenDashboard = {
   ventas?: {
     ventasHoy?: number
     ventasAyer?: number
+    devolucionesHoy?: number
     facturasHoyCount?: number
     efectivoHoy?: number
     digitalHoy?: number
@@ -56,6 +57,10 @@ type ResumenDashboard = {
     ingresos: number | null
   }>
   usuariosActivos?: number
+  // 20261127000004: planilla de hoy, ganancia de hoy y primeros pasos (estos dos solo admin).
+  planilla?: { config?: unknown; hoy?: Array<{ jornada: string; area: string }> } | null
+  utilidadHoy?: { ventas?: number; costo?: number; estimado?: boolean } | null
+  primerosPasos?: Record<string, boolean> | null
 }
 
 const num = (v: unknown) => {
@@ -104,6 +109,7 @@ export default async function DashboardPage() {
   }).format(ahora)
 
   const ventasHoy = num(ventas.ventasHoy)
+  const devolucionesHoy = num(ventas.devolucionesHoy)
   const facturasHoyCount = num(ventas.facturasHoyCount)
 
   const serie14Dias: DashboardSeriePoint[] = (r.serie14Dias || []).map((p) => ({
@@ -138,6 +144,7 @@ export default async function DashboardPage() {
     <DashboardClient
       userName={profile?.full_name || session?.user?.email || 'Administrador'}
       role={profile?.role || 'vendedor'}
+      drogueriaId={profile?.drogueria_id ?? null}
       drogueriaNombre={drogueria?.nombre || 'TechPharmacy'}
       planLabel={planLabel}
       fechaHoyTexto={fechaHoyTexto}
@@ -149,8 +156,20 @@ export default async function DashboardPage() {
       realData={{
         ventasHoy,
         ventasAyer: num(ventas.ventasAyer),
+        devolucionesHoy,
         facturasHoyCount,
-        ticketPromedioHoy: facturasHoyCount > 0 ? Math.round(ventasHoy / facturasHoyCount) : 0,
+        // El ticket promedio se calcula sobre lo vendido, antes de devoluciones.
+        ticketPromedioHoy:
+          facturasHoyCount > 0 ? Math.round((ventasHoy + devolucionesHoy) / facturasHoyCount) : 0,
+        utilidadHoy: r.utilidadHoy
+          ? {
+              ventas: num(r.utilidadHoy.ventas),
+              costo: num(r.utilidadHoy.costo),
+              estimado: Boolean(r.utilidadHoy.estimado),
+            }
+          : null,
+        planillaHoy: r.planilla ? { config: r.planilla.config, registros: r.planilla.hoy || [] } : null,
+        primerosPasos: r.primerosPasos ?? null,
         efectivoHoy: num(ventas.efectivoHoy),
         digitalHoy: num(ventas.digitalHoy),
         carteraPendienteTotal: num(r.cartera?.total),
