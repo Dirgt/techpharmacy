@@ -33,6 +33,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { createTurno, deleteTurno, updateTurno, clonePreviousMonth } from '@/app/actions/cronograma'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
+import { ConfirmarDialogo, type ConfirmacionPendiente } from '@/components/ui/confirmar-dialogo'
 
 interface CronogramaClientProps {
   initialTurnos: any[]
@@ -93,6 +94,7 @@ export function CronogramaClient({ initialTurnos, usuarios }: CronogramaClientPr
   const [selectedDate, setSelectedDate] = useState<string>('')
   const [selectedTurno, setSelectedTurno] = useState<any>(null)
   const [loading, setLoading] = useState(false)
+  const [confirmacion, setConfirmacion] = useState<ConfirmacionPendiente | null>(null)
   const router = useRouter()
 
   const days = getDaysInMonth(currentMonth)
@@ -167,19 +169,26 @@ export function CronogramaClient({ initialTurnos, usuarios }: CronogramaClientPr
   }
 
   // Clonar mes
-  const handleCloneMonth = async () => {
-    if (!confirm('Esto copiará todos los turnos del mes pasado al mes actual. ¿Continuar?')) return
-    setLoading(true)
-    const result = await clonePreviousMonth(
-      toLocalDateOnly(new Date(currentMonth.getFullYear(), currentMonth.getMonth(), 1))
-    )
-    if (result.error) {
-      toast.error(result.error)
-    } else {
-      toast.success(`${result.count} turnos clonados correctamente`)
-      router.refresh()
-    }
-    setLoading(false)
+  const handleCloneMonth = () => {
+    setConfirmacion({
+      titulo: '¿Copiar los turnos del mes pasado?',
+      descripcion: 'Se copian todos los turnos del mes anterior a este mes.',
+      textoConfirmar: 'Copiar turnos',
+      onConfirmar: async () => {
+        setLoading(true)
+        const result = await clonePreviousMonth(
+          toLocalDateOnly(new Date(currentMonth.getFullYear(), currentMonth.getMonth(), 1))
+        )
+        setLoading(false)
+        setConfirmacion(null)
+        if (result.error) {
+          toast.error(result.error)
+        } else {
+          toast.success(`${result.count} turnos clonados correctamente`)
+          router.refresh()
+        }
+      },
+    })
   }
 
   const handleDayClick = (day: Date) => {
@@ -228,16 +237,27 @@ export function CronogramaClient({ initialTurnos, usuarios }: CronogramaClientPr
     setLoading(false)
   }
 
-  const handleDeleteTurno = async (id: string) => {
-    if (!confirm('¿Estás seguro de eliminar este turno?')) return
-    const result = await deleteTurno(id)
-    if (result.error) {
-      toast.error(result.error)
-    } else {
-      toast.success('Turno eliminado')
-      setIsDetailDialogOpen(false)
-      router.refresh()
-    }
+  const handleDeleteTurno = (id: string) => {
+    // Se cierra el detalle primero: dos diálogos abiertos a la vez se bloquean el foco.
+    setIsDetailDialogOpen(false)
+    setConfirmacion({
+      titulo: '¿Eliminar este turno?',
+      descripcion: 'El turno desaparece del cronograma.',
+      textoConfirmar: 'Eliminar turno',
+      peligro: true,
+      onConfirmar: async () => {
+        setLoading(true)
+        const result = await deleteTurno(id)
+        setLoading(false)
+        setConfirmacion(null)
+        if (result.error) {
+          toast.error(result.error)
+        } else {
+          toast.success('Turno eliminado')
+          router.refresh()
+        }
+      },
+    })
   }
 
   const handlePrint = () => window.print()
@@ -760,6 +780,12 @@ export function CronogramaClient({ initialTurnos, usuarios }: CronogramaClientPr
           )}
         </DialogContent>
       </Dialog>
+
+      <ConfirmarDialogo
+        confirmacion={confirmacion}
+        cargando={loading}
+        onCerrar={() => setConfirmacion(null)}
+      />
     </div>
   )
 }

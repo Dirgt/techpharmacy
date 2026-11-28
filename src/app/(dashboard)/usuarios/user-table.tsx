@@ -24,6 +24,7 @@ import { toast } from 'sonner'
 import { deleteUser } from '@/app/actions/usuarios'
 import { useRouter } from 'next/navigation'
 import { cn } from '@/lib/utils'
+import { ConfirmarDialogo, type ConfirmacionPendiente } from '@/components/ui/confirmar-dialogo'
 
 interface UserTableProps {
   initialUsers: any[]
@@ -33,21 +34,28 @@ interface UserTableProps {
 
 export function UserTable({ initialUsers, onEdit, onConfig }: UserTableProps) {
   const [loading, setLoading] = useState<string | null>(null)
+  const [confirmacion, setConfirmacion] = useState<ConfirmacionPendiente | null>(null)
   const router = useRouter()
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('¿Estás seguro de eliminar este usuario?')) return
-    
-    setLoading(id)
-    const result = await deleteUser(id)
-    
-    if (result.success) {
-      toast.success('Usuario eliminado')
-      router.refresh()
-    } else {
-      toast.error(result.error || 'Error al eliminar')
-    }
-    setLoading(null)
+  const handleDelete = (id: string) => {
+    setConfirmacion({
+      titulo: '¿Eliminar este usuario?',
+      descripcion: 'Pierde el acceso al sistema de inmediato. Esta acción no se puede deshacer.',
+      textoConfirmar: 'Eliminar usuario',
+      peligro: true,
+      onConfirmar: async () => {
+        setLoading(id)
+        const result = await deleteUser(id)
+        setLoading(null)
+        setConfirmacion(null)
+        if (result.success) {
+          toast.success('Usuario eliminado')
+          router.refresh()
+        } else {
+          toast.error(result.error || 'Error al eliminar')
+        }
+      },
+    })
   }
 
   const getAvatarColor = (name: string) => {
@@ -78,6 +86,7 @@ export function UserTable({ initialUsers, onEdit, onConfig }: UserTableProps) {
   }
 
   return (
+    <>
     <Table>
       <TableHeader className="bg-slate-50/50">
         <TableRow className="border-slate-100 hover:bg-transparent">
@@ -167,5 +176,11 @@ export function UserTable({ initialUsers, onEdit, onConfig }: UserTableProps) {
         ))}
       </TableBody>
     </Table>
+    <ConfirmarDialogo
+      confirmacion={confirmacion}
+      cargando={loading !== null}
+      onCerrar={() => setConfirmacion(null)}
+    />
+    </>
   )
 }
