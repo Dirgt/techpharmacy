@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { CrearClienteSchema } from '@/lib/validations/cliente.schema'
 import { requireActiveUser } from '@/lib/auth/session'
 import { mensajeErrorBD } from '@/lib/errors'
+import { limpiarBusqueda } from '@/lib/api/busqueda'
 
 export const dynamic = 'force-dynamic'
 
@@ -14,8 +15,7 @@ export async function GET(req: NextRequest) {
   }
 
   const supabase = await createClient()
-  const rawQ = req.nextUrl.searchParams.get('q')?.trim() || ''
-  const q = rawQ.replace(/[^\p{L}\p{N}\s.-]/gu, '').slice(0, 60)
+  const q = limpiarBusqueda(req.nextUrl.searchParams.get('q'))
 
   const rawPage = Number(req.nextUrl.searchParams.get('page') || 1)
   const rawLimit = Number(req.nextUrl.searchParams.get('limit') || 20)

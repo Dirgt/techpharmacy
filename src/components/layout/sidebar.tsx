@@ -21,9 +21,7 @@ import {
   Thermometer,
 } from 'lucide-react'
 import { logout } from '@/app/actions/auth'
-import { limpiarCatalogoLocal } from '@/lib/catalogo/store'
-import { borrarTodasLasVentasEnEspera } from '@/lib/pos/ventas-en-espera'
-import { invalidarAvisoPlanillaCache } from '@/components/calidad/aviso-planilla'
+import { limpiarDatosLocalesDeSede } from '@/lib/auth/limpieza-local'
 
 const tenantNavigation = [
   { name: 'Inicio', href: '/dashboard', icon: LayoutDashboard, adminOnly: false },
@@ -236,9 +234,7 @@ function SidebarInner({
         <button
           onClick={async () => {
             // No deja el catálogo ni carritos en espera (con datos de clientes) en el equipo.
-            borrarTodasLasVentasEnEspera(window.localStorage)
-            invalidarAvisoPlanillaCache()
-            await limpiarCatalogoLocal().catch(() => undefined)
+            await limpiarDatosLocalesDeSede()
             await logout()
           }}
           className="flex w-full items-center gap-3 px-4 py-3 text-sm font-bold text-slate-500 rounded-2xl hover:text-red-600 hover:bg-red-50 transition-all duration-200"

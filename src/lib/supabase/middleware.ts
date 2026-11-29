@@ -17,6 +17,7 @@ const TENANT_OPERATIONAL_ROUTES = [
   '/reportes',
   '/usuarios',
   '/cronograma',
+  '/calidad',
 ]
 
 interface CachedMiddlewareProfile {
@@ -29,7 +30,10 @@ interface CachedMiddlewareProfile {
   expiresAt: number
 }
 
-const PROFILE_CACHE_TTL_MS = 120_000
+// La invalidación (invalidateMiddlewareProfileCache) solo limpia la instancia que la
+// ejecuta; con 30 s las demás instancias toman el rol o estado nuevo enseguida. La base
+// ya bloquea al instante a usuarios inactivos y sedes suspendidas.
+const PROFILE_CACHE_TTL_MS = 30_000
 const GLOBAL_PROFILE_CACHE_KEY = '__techpharmacyMiddlewareProfileCache'
 
 function getProfileCache(): Map<string, CachedMiddlewareProfile> {

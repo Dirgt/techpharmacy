@@ -1200,7 +1200,7 @@ export function FacturacionClient({
         )}
       </div>
 
-      <AvisoPlanilla className="shrink-0" />
+      <AvisoPlanilla drogueriaId={drogueriaId} className="shrink-0" />
 
       {/* ── TABS CONTENT ── */}
       {activeTab === 'pos' ? (

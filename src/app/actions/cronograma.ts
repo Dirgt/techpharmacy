@@ -24,6 +24,7 @@ async function validateTenantUser(userId: string, tenantId: string) {
     .eq('id', userId)
     .eq('drogueria_id', tenantId)
     .eq('status', 'activo')
+    .neq('role', 'superadmin')
     .maybeSingle()
   return Boolean(data)
 }
@@ -200,7 +201,20 @@ export async function clonePreviousMonth(targetDate: string) {
   }
   if (!oldTurnos?.length) return { error: 'No se encontraron turnos en el mes anterior para clonar.' }
 
-  const newTurnos = oldTurnos.flatMap((turno) => {
+  // Solo se clonan turnos de empleados que siguen en esta droguería: la base rechaza
+  // turnos de personas de otra sede (y un solo turno inválido haría fallar todo el lote).
+  const { data: empleados, error: empleadosError } = await supabase
+    .from('profiles')
+    .select('id')
+    .eq('drogueria_id', tenantId)
+    .neq('role', 'superadmin')
+  if (empleadosError) {
+    console.error('No se pudieron consultar los empleados de la sede:', empleadosError)
+    return { error: 'No se pudieron consultar los empleados de la droguería.' }
+  }
+  const empleadosSede = new Set((empleados || []).map((empleado) => empleado.id))
+
+  const newTurnos = oldTurnos.filter((turno) => empleadosSede.has(turno.usuario_id)).flatMap((turno) => {
     const originalDay = Number(turno.fecha.slice(8, 10))
     const candidate = new Date(target.getFullYear(), target.getMonth(), originalDay)
     if (candidate.getMonth() !== target.getMonth()) return []

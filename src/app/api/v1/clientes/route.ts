@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server'
 import { apiJson, authenticateApiKey, parsePagination } from '@/lib/api/v1-auth'
+import { limpiarBusqueda } from '@/lib/api/busqueda'
 import { CrearClienteSchema } from '@/lib/validations/cliente.schema'
 
 export async function GET(request: NextRequest) {
@@ -8,7 +9,7 @@ export async function GET(request: NextRequest) {
 
   const { auth } = guard
   const { page, limit, from, to } = parsePagination(request)
-  const search = request.nextUrl.searchParams.get('search')?.trim()
+  const search = limpiarBusqueda(request.nextUrl.searchParams.get('search'))
 
   let query = auth.adminClient
     .from('clientes')
@@ -20,17 +21,13 @@ export async function GET(request: NextRequest) {
     .order('nombre', { ascending: true })
 
   if (search) {
-    const escaped = search.replace(/[%_]/g, '')
-    if (escaped) {
-      query = query.or(
-        `nombre.ilike.%${escaped}%,documento.ilike.%${escaped}%,email.ilike.%${escaped}%`
-      )
-    }
+    query = query.or(`nombre.ilike.%${search}%,documento.ilike.%${search}%,email.ilike.%${search}%`)
   }
 
   const { data, count, error } = await query.range(from, to)
   if (error) {
-    return apiJson({ success: false, error: error.message }, 500, auth.rateLimit)
+    console.error('API v1 clientes:', error)
+    return apiJson({ success: false, error: 'No se pudo consultar los clientes.' }, 500, auth.rateLimit)
   }
 
   return apiJson(
@@ -90,7 +87,8 @@ export async function POST(request: NextRequest) {
     .single()
 
   if (error) {
-    return apiJson({ success: false, error: error.message }, 500, auth.rateLimit)
+    console.error('API v1 crear cliente:', error)
+    return apiJson({ success: false, error: 'No se pudo registrar el cliente.' }, 500, auth.rateLimit)
   }
 
   return apiJson(

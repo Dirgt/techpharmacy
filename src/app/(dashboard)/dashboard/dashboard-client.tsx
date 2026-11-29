@@ -646,7 +646,7 @@ export function DashboardClient({
         </div>
       </section>
 
-      {!isDemoActive && <AvisoPlanilla datos={active.planillaHoy ?? null} />}
+      {!isDemoActive && <AvisoPlanilla drogueriaId={drogueriaId} datos={active.planillaHoy ?? null} />}
 
       {!isDemoActive && isAdminOrSuper && active.primerosPasos && (
         <PrimerosPasos drogueriaId={drogueriaId} pasos={active.primerosPasos} />

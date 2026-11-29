@@ -154,6 +154,17 @@ export async function authenticateApiKey(
     }
   }
 
+  // Una llave creada en Enterprise deja de servir si la droguería baja de plan.
+  if (drogueriaRaw.plan !== 'enterprise') {
+    return {
+      ok: false,
+      response: apiJson(
+        { success: false, error: 'La API está disponible solo en el plan Enterprise.' },
+        403
+      ),
+    }
+  }
+
   const scopes = keyRow.scopes || []
   if (!scopes.includes(requiredScope)) {
     return {

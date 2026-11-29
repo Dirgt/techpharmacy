@@ -12,7 +12,9 @@ export interface PublicTenantInfo {
   motivo_suspension: string | null
 }
 
-const TENANT_HOST_CACHE_TTL_MS = 300_000
+// Corto para que un cambio de dominio o estado de la sede llegue rápido a todas las
+// instancias de Vercel (cada una tiene su propia memoria).
+const TENANT_HOST_CACHE_TTL_MS = 60_000
 
 interface TenantHostStore {
   cache: Map<string, { tenant: PublicTenantInfo | null; expiresAt: number }>

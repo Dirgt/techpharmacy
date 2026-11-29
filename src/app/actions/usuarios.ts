@@ -8,6 +8,9 @@ import { requireAdmin } from '@/lib/auth/session'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { invalidateMiddlewareProfileCache } from '@/lib/supabase/middleware'
 import { mensajeErrorBD } from '@/lib/errors'
+import { contrasenaFiltrada, MENSAJE_CONTRASENA_FILTRADA } from '@/lib/auth/contrasena-filtrada'
+
+const MENSAJE_USUARIO_REPETIDO = 'Ese nombre de usuario ya existe en tu droguería. Elige otro.'
 
 const TenantUserRoleSchema = z.enum(['admin', 'vendedor'])
 const UserStatusSchema = z.enum(['activo', 'inactivo'])
@@ -75,18 +78,26 @@ export async function createTestUser(formData: FormData) {
 
   const input = parsed.data
   const adminClient = createAdminClient()
-  const [{ count, error: countError }, { data: usernameTaken, error: usernameError }] = await Promise.all([
-    adminClient
-      .from('profiles')
-      .select('id', { count: 'exact', head: true })
-      .eq('drogueria_id', tenantId)
-      .eq('status', 'activo')
-      .neq('role', 'superadmin'),
-    adminClient.from('profiles').select('id').eq('username', input.username).maybeSingle(),
-  ])
+  // El nombre de usuario es único dentro de la droguería (sin distinguir mayúsculas),
+  // igual que el índice ux_profiles_tenant_username: otras sedes pueden repetirlo.
+  const [{ count, error: countError }, { data: usuariosSede, error: usernameError }, filtrada] =
+    await Promise.all([
+      adminClient
+        .from('profiles')
+        .select('id', { count: 'exact', head: true })
+        .eq('drogueria_id', tenantId)
+        .eq('status', 'activo')
+        .neq('role', 'superadmin'),
+      adminClient.from('profiles').select('username').eq('drogueria_id', tenantId).neq('role', 'superadmin'),
+      contrasenaFiltrada(input.password),
+    ])
 
   if (countError || usernameError) return { error: 'No se pudo validar el usuario. Intenta de nuevo.' }
-  if (usernameTaken) return { error: 'El nombre de usuario ya está en uso. Elige otro.' }
+  const nombreBuscado = input.username.toLowerCase()
+  if ((usuariosSede || []).some((u) => u.username.toLowerCase() === nombreBuscado)) {
+    return { error: MENSAJE_USUARIO_REPETIDO }
+  }
+  if (filtrada) return { error: MENSAJE_CONTRASENA_FILTRADA }
   if ((count ?? 0) >= adminCheck.profile.drogueria.max_usuarios) {
     return {
       error: `Has alcanzado el límite de ${adminCheck.profile.drogueria.max_usuarios} usuarios activos de tu plan.`,
@@ -100,9 +111,10 @@ export async function createTestUser(formData: FormData) {
     user_metadata: {
       full_name: input.full_name,
       username: input.username,
-      role: input.role,
-      drogueria_id: tenantId,
     },
+    // La droguería va en app_metadata: solo el servidor la escribe (handle_new_user
+    // ignora user_metadata, que controla quien se registra).
+    app_metadata: { drogueria_id: tenantId },
   })
 
   if (authError || !authData.user) {
@@ -130,7 +142,7 @@ export async function createTestUser(formData: FormData) {
     return {
       error:
         profileError.code === '23505'
-          ? 'El nombre de usuario ya está en uso. Elige otro.'
+          ? MENSAJE_USUARIO_REPETIDO
           : mensajeErrorBD(profileError, 'No se pudo completar la creación del usuario.'),
     }
   }
@@ -219,7 +231,7 @@ export async function updateUser(id: string, formData: FormData) {
     return {
       error:
         error.code === '23505'
-          ? 'El nombre de usuario ya está en uso. Elige otro.'
+          ? MENSAJE_USUARIO_REPETIDO
           : mensajeErrorBD(error, 'No se pudo actualizar el usuario.'),
     }
   }
@@ -326,6 +338,7 @@ export async function resetAdminUserPassword(userId: string, newPassword: string
 
   const tenantId = getManagedTenantId(adminCheck.profile)
   if (!tenantId) return { error: 'Selecciona una droguería antes de administrar sus usuarios.' }
+  if (await contrasenaFiltrada(parsed.data.password)) return { error: MENSAJE_CONTRASENA_FILTRADA }
 
   const adminClient = createAdminClient()
   const { data: target, error: targetError } = await adminClient

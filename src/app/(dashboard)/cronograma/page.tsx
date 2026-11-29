@@ -22,10 +22,12 @@ export default async function CronogramaPage() {
         .order('id', { ascending: true })
         .range(from, to)
     ),
+    // El superadmin en modo soporte comparte la sede, pero no es empleado de ella.
     supabase
       .from('profiles')
       .select('id, full_name, username')
       .eq('status', 'activo')
+      .neq('role', 'superadmin')
       .order('full_name', { ascending: true }),
   ])
 

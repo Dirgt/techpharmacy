@@ -15,11 +15,41 @@ export function normalizeHost(rawHost: string | null | undefined): string | null
   return withoutPort || null
 }
 
-export function extractSubdomainFromHost(rawHost: string | null | undefined): string | null {
+const ETIQUETA_SUBDOMINIO = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/
+
+/** Dominio raíz de la plataforma sin esquema, ruta, puerto ni puntos sobrantes. */
+export function normalizeRootDomain(raw: string | null | undefined): string | null {
+  if (!raw) return null
+  const sinEsquema = raw.trim().toLowerCase().replace(/^https?:\/\//, '').split('/')[0] ?? ''
+  const host = sinEsquema.split(':')[0]?.replace(/^\.+|\.+$/g, '')
+  return host && host.includes('.') ? host : null
+}
+
+/**
+ * Subdominio de la sede a partir del host.
+ *
+ * Con NEXT_PUBLIC_ROOT_DOMAIN configurado solo cuenta un hijo directo de ese dominio
+ * (drogx.techpharmacy.co); cualquier otro host (pos.midrogueria.com, midrogueria.com.co)
+ * es un dominio propio y se resuelve por url_personalizada. Sin dominio raíz se toma el
+ * primer segmento de hosts de 3 o más partes, y la base da prioridad al dominio propio
+ * exacto (get_public_tenant_by_host).
+ */
+export function extractSubdomainFromHost(
+  rawHost: string | null | undefined,
+  rootDomain: string | null | undefined = process.env.NEXT_PUBLIC_ROOT_DOMAIN
+): string | null {
   const host = normalizeHost(rawHost)
   if (!host) return null
   if (host === 'localhost' || host === '127.0.0.1') return null
   if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) return null
+
+  const root = normalizeRootDomain(rootDomain)
+  if (root) {
+    if (!host.endsWith(`.${root}`)) return null
+    const etiqueta = host.slice(0, -(root.length + 1))
+    if (etiqueta === 'www' || !ETIQUETA_SUBDOMINIO.test(etiqueta)) return null
+    return etiqueta
+  }
 
   const parts = host.split('.').filter(Boolean)
   if (parts.length < 3) return null

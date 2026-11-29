@@ -23,6 +23,7 @@ import {
 } from 'lucide-react'
 import type { PublicTenantInfo } from '@/lib/tenant/resolve'
 import { isTenantSuspended } from '@/lib/tenant/domain'
+import { limpiarDatosLocalesDeSede } from '@/lib/auth/limpieza-local'
 
 export function LoginForm({
   initialError,
@@ -43,6 +44,12 @@ export function LoginForm({
     router.prefetch('/facturas')
     router.prefetch('/droguerias')
   }, [router])
+
+  // Sin sesión no quedan datos de ninguna droguería en el equipo, aunque la sesión
+  // anterior se haya cerrado sin pasar por el botón "Cerrar sesión".
+  useEffect(() => {
+    void limpiarDatosLocalesDeSede()
+  }, [])
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()

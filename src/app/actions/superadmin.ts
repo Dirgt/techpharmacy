@@ -8,6 +8,7 @@ import { invalidateMiddlewareProfileCache } from '@/lib/supabase/middleware'
 import { invalidateTenantHostCache } from '@/lib/tenant/resolve'
 import { generateApiKeyPair } from '@/lib/api/api-key-utils'
 import { fetchAllPages } from '@/lib/supabase/fetch-all'
+import { contrasenaFiltrada, MENSAJE_CONTRASENA_FILTRADA } from '@/lib/auth/contrasena-filtrada'
 import {
   AssignUserInput,
   AssignUserSchema,
@@ -493,6 +494,10 @@ export async function createUserForDrogueria(input: CreateTenantUserInput) {
       if (limitErr) return { success: false, error: limitErr }
     }
 
+    if (await contrasenaFiltrada(v.password)) {
+      return { success: false, error: MENSAJE_CONTRASENA_FILTRADA }
+    }
+
     const { data: created, error: createErr } = await adminClient.auth.admin.createUser({
       email: v.email,
       password: v.password,
@@ -500,9 +505,10 @@ export async function createUserForDrogueria(input: CreateTenantUserInput) {
       user_metadata: {
         full_name: v.full_name,
         username: v.username,
-        role: v.role,
-        ...(finalDrogueriaId ? { drogueria_id: finalDrogueriaId } : {}),
       },
+      // La droguería va en app_metadata: solo el servidor la escribe (handle_new_user
+      // ignora user_metadata, que controla quien se registra).
+      ...(finalDrogueriaId ? { app_metadata: { drogueria_id: finalDrogueriaId } } : {}),
     })
 
     if (createErr || !created.user) {
@@ -529,7 +535,9 @@ export async function createUserForDrogueria(input: CreateTenantUserInput) {
         success: false,
         error:
           profileErr.code === '23505'
-            ? 'El nombre de usuario ya está en uso.'
+            ? v.role === 'superadmin'
+              ? 'Ya existe un superadministrador con ese nombre de usuario.'
+              : 'Ese nombre de usuario ya existe en la droguería.'
             : profileErr.code === 'P0001'
               ? profileErr.message
               : 'No se pudo crear el perfil del usuario.',
@@ -572,7 +580,8 @@ async function crearPerfilFaltante(
   const fullName =
     typeof metaName === 'string' && metaName.trim() ? metaName.trim().slice(0, 120) : base
 
-  // El nombre de usuario es único en toda la plataforma: si está tomado se agrega un sufijo.
+  // El nombre de usuario es único dentro de la droguería (y entre superadministradores):
+  // si está tomado se agrega un sufijo.
   for (const username of [base, `${base}_${userId.slice(0, 4)}`, `${base}_${userId.slice(0, 8)}`]) {
     const { error } = await adminClient.from('profiles').insert({
       id: userId,
@@ -642,7 +651,15 @@ export async function assignUserDrogueriaAndRole(input: AssignUserInput) {
       .select('id')
 
     if (error) {
-      return { success: false, error: error.code === 'P0001' ? error.message : 'No se pudo actualizar el usuario.' }
+      return {
+        success: false,
+        error:
+          error.code === 'P0001'
+            ? error.message
+            : error.code === '23505'
+              ? 'Ya existe un usuario con ese nombre de usuario en la droguería de destino.'
+              : 'No se pudo actualizar el usuario.',
+      }
     }
 
     // Cuenta de Auth sin perfil: se crea el perfil (antes el UPDATE afectaba 0 filas
@@ -686,6 +703,21 @@ export async function createApiKeyForDrogueria(input: CreateApiKeyInput): Promis
 
     const v = parsed.data
     const adminClient = getAdminClient()
+
+    // Misma regla que la API (v1-auth): sin plan Enterprise la llave no funcionaría.
+    const { data: drogueria, error: drogueriaErr } = await adminClient
+      .from('droguerias')
+      .select('plan')
+      .eq('id', v.drogueria_id)
+      .maybeSingle()
+    if (drogueriaErr || !drogueria) return { success: false, error: 'Droguería no encontrada.' }
+    if (drogueria.plan !== 'enterprise') {
+      return {
+        success: false,
+        error: 'La API solo está disponible en el plan Enterprise. Cambia primero el plan de la droguería.',
+      }
+    }
+
     const { rawKey, keyPrefix, keyHash } = generateApiKeyPair()
 
     const { error } = await adminClient.from('api_keys').insert({
@@ -784,6 +816,9 @@ export async function resetPlatformUserPassword(input: {
 
     if (!input.user_id || !input.password || input.password.length < 8 || input.password.length > 72) {
       return { success: false, error: 'La contraseña debe tener entre 8 y 72 caracteres' }
+    }
+    if (await contrasenaFiltrada(input.password)) {
+      return { success: false, error: MENSAJE_CONTRASENA_FILTRADA }
     }
 
     const adminClient = getAdminClient()

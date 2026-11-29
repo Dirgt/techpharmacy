@@ -16,31 +16,43 @@ import {
 
 const AVISO_CACHE_TTL_MS = 5 * 60 * 1000
 
-type AvisoCachePayload = {
+type DatosAviso = { config: ConfigPlanilla; registros: RegistroHoy[] }
+
+type AvisoCachePayload = DatosAviso & {
+  /** La copia es de una sola droguería: el superadmin cambia de sede sin recargar. */
+  drogueriaId: string
   fecha: string
-  config: ConfigPlanilla
-  registros: RegistroHoy[]
   expiresAt: number
 }
 
 let avisoCache: AvisoCachePayload | null = null
-let avisoInFlight: Promise<{ config: ConfigPlanilla; registros: RegistroHoy[] } | null> | null = null
+let avisoInFlight: { clave: string; promesa: Promise<DatosAviso | null> } | null = null
 
 export function invalidarAvisoPlanillaCache(): void {
   avisoCache = null
   avisoInFlight = null
 }
 
-function leerAvisoCacheVigente(fechaHoy: string): { config: ConfigPlanilla; registros: RegistroHoy[] } | null {
-  if (!avisoCache) return null
-  if (avisoCache.fecha !== fechaHoy || avisoCache.expiresAt <= Date.now()) {
+function leerAvisoCacheVigente(drogueriaId: string | null, fechaHoy: string): DatosAviso | null {
+  if (!avisoCache || !drogueriaId) return null
+  if (
+    avisoCache.drogueriaId !== drogueriaId ||
+    avisoCache.fecha !== fechaHoy ||
+    avisoCache.expiresAt <= Date.now()
+  ) {
     return null
   }
   return { config: avisoCache.config, registros: avisoCache.registros }
 }
 
-function guardarAvisoCache(fechaHoy: string, config: ConfigPlanilla, registros: RegistroHoy[]): void {
+function guardarAvisoCache(
+  drogueriaId: string,
+  fechaHoy: string,
+  config: ConfigPlanilla,
+  registros: RegistroHoy[]
+): void {
   avisoCache = {
+    drogueriaId,
     fecha: fechaHoy,
     config,
     registros,
@@ -48,15 +60,14 @@ function guardarAvisoCache(fechaHoy: string, config: ConfigPlanilla, registros: 
   }
 }
 
-async function consultarAvisoPlanilla(
-  fechaHoy: string
-): Promise<{ config: ConfigPlanilla; registros: RegistroHoy[] } | null> {
-  const enCache = leerAvisoCacheVigente(fechaHoy)
+async function consultarAvisoPlanilla(drogueriaId: string, fechaHoy: string): Promise<DatosAviso | null> {
+  const enCache = leerAvisoCacheVigente(drogueriaId, fechaHoy)
   if (enCache) return enCache
-  if (avisoInFlight) return avisoInFlight
+  const clave = `${drogueriaId}:${fechaHoy}`
+  if (avisoInFlight?.clave === clave) return avisoInFlight.promesa
 
   const supabase = createClient()
-  avisoInFlight = Promise.all([
+  const promesa = Promise.all([
     supabase.from('droguerias').select('config_ambiental').maybeSingle(),
     supabase.from('registros_ambientales').select('jornada, area').eq('fecha', fechaHoy),
   ])
@@ -66,15 +77,16 @@ async function consultarAvisoPlanilla(
         config: normalizarConfigPlanilla(drog.data?.config_ambiental),
         registros: regs.data || [],
       }
-      guardarAvisoCache(fechaHoy, resultado.config, resultado.registros)
+      guardarAvisoCache(drogueriaId, fechaHoy, resultado.config, resultado.registros)
       return resultado
     })
     .catch(() => null)
     .finally(() => {
-      avisoInFlight = null
+      if (avisoInFlight?.promesa === promesa) avisoInFlight = null
     })
 
-  return avisoInFlight
+  avisoInFlight = { clave, promesa }
+  return promesa
 }
 
 /**
@@ -83,32 +95,37 @@ async function consultarAvisoPlanilla(
  * en otras pantallas reutiliza el caché durante 5 minutos.
  */
 export function AvisoPlanilla({
+  drogueriaId,
   datos,
   className = '',
 }: {
+  drogueriaId: string | null
   datos?: { config: unknown; registros: RegistroHoy[] } | null
   className?: string
 }) {
-  const [cargados, setCargados] = useState<{ config: ConfigPlanilla; registros: RegistroHoy[] } | null>(() =>
-    datos ? null : leerAvisoCacheVigente( getBogotaDateString() )
-  )
+  const [cargados, setCargados] = useState<(DatosAviso & { drogueriaId: string }) | null>(() => {
+    if (datos || !drogueriaId) return null
+    const enCache = leerAvisoCacheVigente(drogueriaId, getBogotaDateString())
+    return enCache ? { ...enCache, drogueriaId } : null
+  })
   const [hora, setHora] = useState(() => horaBogota().hora)
 
   useEffect(() => {
+    if (!drogueriaId) return
     const hoy = getBogotaDateString()
     if (datos) {
-      guardarAvisoCache(hoy, normalizarConfigPlanilla(datos.config), datos.registros)
+      guardarAvisoCache(drogueriaId, hoy, normalizarConfigPlanilla(datos.config), datos.registros)
       return
     }
 
     let activo = true
-    void consultarAvisoPlanilla(hoy).then((res) => {
-      if (activo && res) setCargados(res)
+    void consultarAvisoPlanilla(drogueriaId, hoy).then((res) => {
+      if (activo && res) setCargados({ ...res, drogueriaId })
     })
     return () => {
       activo = false
     }
-  }, [datos])
+  }, [datos, drogueriaId])
 
   // La hora avanza sin volver a consultar la base.
   useEffect(() => {
@@ -116,7 +133,13 @@ export function AvisoPlanilla({
     return () => window.clearInterval(id)
   }, [])
 
-  const fuente = datos ? { config: normalizarConfigPlanilla(datos.config), registros: datos.registros } : cargados
+  if (!drogueriaId) return null
+  // Lo cargado de otra sede (cambio de sede sin recargar) no se muestra.
+  const fuente = datos
+    ? { config: normalizarConfigPlanilla(datos.config), registros: datos.registros }
+    : cargados?.drogueriaId === drogueriaId
+      ? cargados
+      : null
   if (!fuente) return null
   const pendientes = lecturasPendientes({ hora, registros: fuente.registros, config: fuente.config })
   if (pendientes.length === 0) return null

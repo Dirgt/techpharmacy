@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server'
 import { apiJson, authenticateApiKey, parsePagination } from '@/lib/api/v1-auth'
+import { limpiarBusqueda } from '@/lib/api/busqueda'
 
 export async function GET(request: NextRequest) {
   const guard = await authenticateApiKey(request, 'read:inventario')
@@ -7,11 +8,10 @@ export async function GET(request: NextRequest) {
 
   const { auth } = guard
   const { page, limit, from, to } = parsePagination(request)
-  const search = request.nextUrl.searchParams.get('search')?.trim()
   const stockBajoOnly = request.nextUrl.searchParams.get('stock_bajo') === 'true'
 
   let matchingProductoIds: string[] | null = null
-  const escaped = search ? search.replace(/[%_]/g, '') : ''
+  const escaped = limpiarBusqueda(request.nextUrl.searchParams.get('search'))
 
   if (escaped) {
     const { data: matchedProductos } = await auth.adminClient
@@ -43,7 +43,8 @@ export async function GET(request: NextRequest) {
   if (stockBajoOnly) {
     const { data, error } = await query
     if (error) {
-      return apiJson({ success: false, error: error.message }, 500, auth.rateLimit)
+      console.error('API v1 inventario:', error)
+      return apiJson({ success: false, error: 'No se pudo consultar el inventario.' }, 500, auth.rateLimit)
     }
     const lowStock = (data || []).filter((item) => (item.cajas ?? 0) <= (item.stock_minimo ?? 2))
     return apiJson(
@@ -60,7 +61,8 @@ export async function GET(request: NextRequest) {
 
   const { data, count, error } = await query.range(from, to)
   if (error) {
-    return apiJson({ success: false, error: error.message }, 500, auth.rateLimit)
+    console.error('API v1 inventario:', error)
+    return apiJson({ success: false, error: 'No se pudo consultar el inventario.' }, 500, auth.rateLimit)
   }
 
   return apiJson(

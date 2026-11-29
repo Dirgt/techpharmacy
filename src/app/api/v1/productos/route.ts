@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server'
 import { apiJson, authenticateApiKey, parsePagination } from '@/lib/api/v1-auth'
+import { limpiarBusqueda } from '@/lib/api/busqueda'
 
 export async function GET(request: NextRequest) {
   const guard = await authenticateApiKey(request, 'read:productos')
@@ -7,7 +8,7 @@ export async function GET(request: NextRequest) {
 
   const { auth } = guard
   const { page, limit, from, to } = parsePagination(request)
-  const search = request.nextUrl.searchParams.get('search')?.trim()
+  const search = limpiarBusqueda(request.nextUrl.searchParams.get('search'))
 
   let query = auth.adminClient
     .from('productos')
@@ -19,17 +20,15 @@ export async function GET(request: NextRequest) {
     .order('nombre', { ascending: true })
 
   if (search) {
-    const escaped = search.replace(/[%_]/g, '')
-    if (escaped) {
-      query = query.or(
-        `nombre.ilike.%${escaped}%,codigo.ilike.%${escaped}%,principio_activo.ilike.%${escaped}%`
-      )
-    }
+    query = query.or(
+      `nombre.ilike.%${search}%,codigo.ilike.%${search}%,principio_activo.ilike.%${search}%`
+    )
   }
 
   const { data, count, error } = await query.range(from, to)
   if (error) {
-    return apiJson({ success: false, error: error.message }, 500, auth.rateLimit)
+    console.error('API v1 productos:', error)
+    return apiJson({ success: false, error: 'No se pudo consultar los productos.' }, 500, auth.rateLimit)
   }
 
   return apiJson(

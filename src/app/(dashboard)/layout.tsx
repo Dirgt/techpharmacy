@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { Sidebar } from '@/components/layout/sidebar'
 import { MobileNav } from '@/components/layout/mobile-nav'
 import { Toaster } from '@/components/ui/sonner'
+import { SedeActivaSync } from '@/components/layout/sede-activa-sync'
 import { getCurrentUserWithProfile } from '@/lib/auth/session'
 import { getSesionCajaAbierta } from '@/app/actions/caja'
 import { Wallet, Shield, ShieldCheck, User, Globe } from 'lucide-react'
@@ -120,6 +121,9 @@ export default async function DashboardLayout({
         </main>
       </div>
       <Toaster richColors theme="light" />
+      {isSuperAdmin && session?.user?.id && (
+        <SedeActivaSync usuarioId={session.user.id} drogueriaId={profile?.drogueria_id ?? null} />
+      )}
     </div>
   )
 }

@@ -11,6 +11,7 @@ import { isTenantSuspended } from '@/lib/tenant/domain'
 import { resolveTenantWithSupabase } from '@/lib/tenant/resolve'
 import { primeMiddlewareProfileCache } from '@/lib/supabase/middleware'
 import { rutaInicio } from '@/lib/auth/ruta-inicio'
+import { contrasenaFiltrada, MENSAJE_CONTRASENA_FILTRADA } from '@/lib/auth/contrasena-filtrada'
 import {
   checkDistributedLoginRateLimit,
   clearDistributedLoginFailures,
@@ -159,6 +160,7 @@ export async function changeOwnPassword(password: string) {
   if (!password || password.length < 8 || password.length > 72) {
     return { error: 'La contraseña debe tener entre 8 y 72 caracteres' }
   }
+  if (await contrasenaFiltrada(password)) return { error: MENSAJE_CONTRASENA_FILTRADA }
 
   const { error } = await supabase.auth.updateUser({
     password: password,
