@@ -3,9 +3,11 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { Input, clasesInput } from '@/components/ui/input'
+import { CampoPesos } from '@/components/ui/campo-pesos'
 import { Label } from '@/components/ui/label'
-import { toast } from 'sonner'
+import { cn } from '@/lib/utils'
+import { toast } from '@/lib/toast'
 import { Receipt, AlertCircle } from 'lucide-react'
 import { registrarGasto } from '@/app/actions/tesoreria'
 import {
@@ -113,18 +115,16 @@ export function GastoModal({
             </div>
 
             <div className="space-y-2">
-              <Label>Monto en Efectivo *</Label>
+              <Label htmlFor="gasto-monto">Monto en Efectivo *</Label>
               <div className="relative">
-                <span className="absolute left-3 top-2.5 h-4 w-4 text-slate-400 font-black">$</span>
-                <Input 
-                  required 
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  className="pl-9"
-                  placeholder="0.00"
-                  value={monto}
-                  onChange={e => setMonto(e.target.value)}
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 font-black">$</span>
+                <CampoPesos
+                  id="gasto-monto"
+                  required
+                  className={cn(clasesInput, 'pl-9')}
+                  placeholder="0"
+                  valor={monto}
+                  alCambiar={(v) => setMonto(v === null ? '' : String(v))}
                 />
               </div>
             </div>

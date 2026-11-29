@@ -12,7 +12,7 @@ import {
 } from 'lucide-react'
 import { format, isAfter, isBefore, addDays, parseISO } from 'date-fns'
 import { es } from 'date-fns/locale/es'
-import { toast } from 'sonner'
+import { toast } from '@/lib/toast'
 import { upsertInventario, createLaboratorio, getAuditoria, darBajaLote } from '@/app/actions/inventario'
 import {
   CsvInventarioRow,
@@ -25,6 +25,7 @@ import { DevolucionProveedorForm } from '@/components/inventario/devolucion-prov
 import type { NormalizedLoteStock } from '@/lib/inventario/fraccionamiento'
 import { Database } from '@/lib/supabase/database.types'
 import { calculatePV, formatCurrency } from '@/lib/utils'
+import { CampoPesos } from '@/components/ui/campo-pesos'
 import type { UpsertInventarioInput } from '@/lib/validations/inventario.schema'
 
 type InventarioRow = Database['public']['Views']['vista_inventario_completo']['Row'] & {
@@ -48,14 +49,18 @@ interface InventarioClientProps {
 }
 
 // --- COMPONENTE NUMERICO MEJORADO ---
+// Con `step` (márgenes en %) es un campo de texto que acepta coma o punto decimal:
+// type="number" descarta la coma y "25,5" quedaba como 255. Sin `step` (cantidades
+// enteras) sigue siendo numérico. Los montos en pesos usan CampoPesos.
 const NumericInput = ({ label, value, onChange, min, step, required, className, inputClass, children }: any) => {
-  // Format function to show up to 2 decimal places gracefully
+  const decimal = Boolean(step)
+  // Hasta 2 decimales, con coma en los campos decimales ("23,08").
   const formatDisplay = (val: any) => {
-    if (val === null || val === undefined) return '';
-    if (typeof val === 'number' && !Number.isInteger(val)) {
-      return parseFloat(val.toFixed(2)).toString();
-    }
-    return val.toString();
+    if (val === null || val === undefined || val === '') return '';
+    const n = Number(val)
+    if (!Number.isFinite(n)) return String(val)
+    const texto = Number.isInteger(n) ? String(n) : parseFloat(n.toFixed(2)).toString()
+    return decimal ? texto.replace('.', ',') : texto
   };
 
   const [localVal, setLocalVal] = useState<string>(formatDisplay(value));
@@ -68,7 +73,13 @@ const NumericInput = ({ label, value, onChange, min, step, required, className, 
   }, [value, isFocused]);
 
   const handleChange = (e: any) => {
-    const val = e.target.value;
+    let val: string = e.target.value;
+    if (decimal) {
+      // Solo dígitos y un separador decimal; el punto se muestra como coma.
+      val = val.replace(/[^\d.,]/g, '');
+      const sep = val.search(/[.,]/);
+      if (sep !== -1) val = val.slice(0, sep) + ',' + val.slice(sep + 1).replace(/[.,]/g, '').slice(0, 2);
+    }
     setLocalVal(val);
 
     if (val === '') {
@@ -76,7 +87,7 @@ const NumericInput = ({ label, value, onChange, min, step, required, className, 
       return;
     }
 
-    const num = step ? parseFloat(val) : parseInt(val, 10);
+    const num = decimal ? parseFloat(val.replace(',', '.')) : parseInt(val, 10);
     if (!isNaN(num)) {
       onChange(num);
     }
@@ -85,22 +96,24 @@ const NumericInput = ({ label, value, onChange, min, step, required, className, 
   const handleBlur = () => {
     setIsFocused(false);
     if (localVal === '' || localVal === '-') {
-      setLocalVal((min !== undefined ? min : 0).toString());
+      setLocalVal(formatDisplay(min !== undefined ? min : 0));
       onChange(min !== undefined ? min : 0);
     }
   };
 
   return (
     <div className={className || "space-y-2"}>
-      {label && <label className="text-xs font-semibold text-slate-600 uppercase block">{label}</label>}
+      {label && <label className="text-sm font-semibold text-slate-700 block">{label}</label>}
       {children}
       <input
-        type="number"
-        min={min}
-        step={step}
+        type={decimal ? 'text' : 'number'}
+        inputMode={decimal ? 'decimal' : undefined}
+        autoComplete={decimal ? 'off' : undefined}
+        min={decimal ? undefined : min}
+        step={decimal ? undefined : step}
         required={required}
-        className={inputClass || "w-full p-3 bg-white border border-slate-300 rounded-lg text-sm font-medium focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600 outline-none transition-all shadow-sm"}
-        value={isFocused ? localVal : value}
+        className={inputClass || "w-full p-3 bg-white border border-slate-300 rounded-lg text-base font-medium focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600 outline-none transition-all shadow-sm"}
+        value={isFocused ? localVal : formatDisplay(value)}
         onChange={handleChange}
         onFocus={() => setIsFocused(true)}
         onBlur={handleBlur}
@@ -110,26 +123,14 @@ const NumericInput = ({ label, value, onChange, min, step, required, className, 
 };
 
 // --- COMPONENTE PVP MANUAL ---
+// Precio de venta en pesos enteros (calculatePV redondea a peso). Al escribirlo se
+// recalcula el margen; CampoPesos lee "12.500" como doce mil quinientos.
 const PVPInput = ({ label, cost, margin, marginKey, setFormData, calculatePV }: any) => {
-  const [localVal, setLocalVal] = useState<string>('');
-  const [isFocused, setIsFocused] = useState(false);
-
-  useEffect(() => {
-    if (!isFocused) {
-      setLocalVal(Number(calculatePV(cost, margin).toFixed(2)).toString());
-    }
-  }, [cost, margin, isFocused, calculatePV]);
-
-  const handleChange = (e: any) => {
-    const val = e.target.value;
-    setLocalVal(val);
-
-    const pvp = parseFloat(val);
-    if (val === '') {
+  const handleChange = (pvp: number | null) => {
+    if (pvp === null) {
       setFormData((p: any) => ({ ...p, [marginKey]: 0 }));
       return;
     }
-    if (isNaN(pvp) || pvp < 0) return;
 
     if (cost > 0) {
       if (pvp === 0) {
@@ -142,26 +143,24 @@ const PVPInput = ({ label, cost, margin, marginKey, setFormData, calculatePV }: 
     }
   };
 
+  const margen = typeof margin === 'number' && !Number.isInteger(margin) ? parseFloat(margin.toFixed(2)) : (margin || 0)
+
   return (
     <div className="bg-white p-4 rounded-lg border border-slate-200 shadow-sm space-y-1">
-      <span className="text-xs font-semibold text-slate-500 uppercase block mb-1">{label}</span>
+      <span className="text-sm font-semibold text-slate-600 block mb-1">{label}</span>
       <div className="relative">
         <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 font-bold">$</span>
-        <input
-          type="number"
-          step="0.01"
-          min="0"
+        <CampoPesos
           disabled={cost <= 0}
           title={cost <= 0 ? "Ingresa el Costo primero" : ""}
+          aria-label={label}
           className="w-full pl-7 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-lg font-bold text-slate-800 focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600 outline-none transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-          value={localVal}
-          onChange={handleChange}
-          onFocus={() => setIsFocused(true)}
-          onBlur={() => { setIsFocused(false); setLocalVal(Number(calculatePV(cost, margin)).toString()); }}
+          valor={calculatePV(cost, margin)}
+          alCambiar={handleChange}
         />
       </div>
       <div className="flex-1 text-center">
-        <span className="text-[10px] font-semibold text-slate-400">Margen: {typeof margin === 'number' && !Number.isInteger(margin) ? parseFloat(margin.toFixed(2)) : (margin || 0)}%</span>
+        <span className="text-xs font-semibold text-slate-500">Margen: {String(margen).replace('.', ',')}%</span>
       </div>
     </div>
   );
@@ -569,14 +568,14 @@ export default function InventarioClient({
                 <div className={`p-3 lg:p-4 rounded-xl lg:rounded-2xl shrink-0 ${item.bg} group-hover:scale-105 transition-transform shadow-sm`}>
                   <item.icon className={`w-5 h-5 lg:w-6 lg:h-6 ${item.color}`} />
                 </div>
-                <p className="text-slate-500 text-[10px] lg:text-[11px] font-bold uppercase tracking-wider leading-tight flex-1 break-words">{item.label}</p>
+                <p className="text-slate-500 text-xs lg:text-xs font-bold uppercase tracking-wider leading-tight flex-1 break-words">{item.label}</p>
               </div>
               <div className="w-full">
                 <h3 className="text-2xl lg:text-3xl font-black text-slate-900 tracking-tighter break-words" title={item.val.toString()}>{item.val}</h3>
               </div>
             </div>
             <div className="flex items-center justify-between w-full mt-auto gap-2">
-              <span className="text-[9px] lg:text-[10px] font-bold text-slate-400 uppercase bg-slate-50 px-3 py-2 rounded-lg border border-slate-100 flex-1 whitespace-normal text-left leading-tight break-words">{item.sub}</span>
+              <span className="text-xs lg:text-xs font-bold text-slate-500 uppercase bg-slate-50 px-3 py-2 rounded-lg border border-slate-100 flex-1 whitespace-normal text-left leading-tight break-words">{item.sub}</span>
               <div className={`w-2 h-2 shrink-0 rounded-full ${item.color.replace('text', 'bg')} animate-pulse`} />
             </div>
           </button>
@@ -661,12 +660,12 @@ export default function InventarioClient({
           <table className="w-full">
             <thead>
               <tr className="bg-slate-50/80 border-b border-slate-100">
-                <th className="px-8 py-5 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">Medicamento / Legal</th>
-                <th className="px-4 py-5 text-center text-[10px] font-black text-slate-400 uppercase tracking-widest">Sección</th>
-                <th className="px-4 py-5 text-center text-[10px] font-black text-slate-400 uppercase tracking-widest">Vencimiento</th>
-                <th className="px-4 py-5 text-center text-[10px] font-black text-slate-400 uppercase tracking-widest">Stock (C/B/U)</th>
-                <th className="px-4 py-5 text-center text-[10px] font-black text-slate-400 uppercase tracking-widest">Venta (PVP)</th>
-                <th className="px-8 py-5 text-right text-[10px] font-black text-slate-400 uppercase tracking-widest">Acciones</th>
+                <th className="px-8 py-5 text-left text-xs font-black text-slate-500 uppercase tracking-widest">Medicamento / Legal</th>
+                <th className="px-4 py-5 text-center text-xs font-black text-slate-500 uppercase tracking-widest">Sección</th>
+                <th className="px-4 py-5 text-center text-xs font-black text-slate-500 uppercase tracking-widest">Vencimiento</th>
+                <th className="px-4 py-5 text-center text-xs font-black text-slate-500 uppercase tracking-widest">Stock (C/B/U)</th>
+                <th className="px-4 py-5 text-center text-xs font-black text-slate-500 uppercase tracking-widest">Venta (PVP)</th>
+                <th className="px-8 py-5 text-right text-xs font-black text-slate-500 uppercase tracking-widest">Acciones</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-50">
@@ -682,7 +681,7 @@ export default function InventarioClient({
                   <tr key={item.inventario_id} className="hover:bg-slate-50/80 transition-all group">
                     <td className="px-8 py-4">
                       <div className="flex items-center gap-4">
-                        <div className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all bg-slate-100 text-slate-400 group-hover:bg-white group-hover:shadow-lg`}>
+                        <div className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all bg-slate-100 text-slate-500 group-hover:bg-white group-hover:shadow-lg`}>
                           <Package className="w-6 h-6" />
                         </div>
                         <div className="flex flex-col min-w-0">
@@ -690,14 +689,14 @@ export default function InventarioClient({
                             <div className="flex items-center gap-2">
                               <span className="text-sm font-black text-slate-900 uppercase truncate max-w-[200px] leading-tight group-hover:text-indigo-600" title={item.nombre_producto || undefined}>{item.nombre_producto}</span>
                               {item.requiere_formula && (
-                                <span className="text-[9px] font-black text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200 uppercase">Rx</span>
+                                <span className="text-xs font-black text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200 uppercase">Rx</span>
                               )}
-                              <span className="text-[10px] font-bold text-slate-400 bg-slate-50 px-2 py-0.5 rounded border border-slate-100">{item.codigo}</span>
+                              <span className="text-xs font-bold text-slate-500 bg-slate-50 px-2 py-0.5 rounded border border-slate-100">{item.codigo}</span>
                             </div>
                           </div>
                           <div className="flex items-center gap-2 mt-1 flex-wrap">
-                            <span className="text-[9px] font-black text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-lg border border-indigo-100">{item.laboratorio || 'S.L'}</span>
-                            <span className="text-[9px] font-black text-white bg-slate-900 px-2 py-0.5 rounded-lg">Lote: {item.lote || 'N/A'}</span>
+                            <span className="text-xs font-black text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-lg border border-indigo-100">{item.laboratorio || 'S.L'}</span>
+                            <span className="text-xs font-black text-white bg-slate-900 px-2 py-0.5 rounded-lg">Lote: {item.lote || 'N/A'}</span>
                             {(item.lotes_activos?.length || 0) > 1 && (
                               <button
                                 type="button"
@@ -705,21 +704,21 @@ export default function InventarioClient({
                                   setLotesModalProduct(item)
                                   setConfirmingBajaLoteId(null)
                                 }}
-                                className="text-[9px] font-black text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-2 py-0.5 rounded-lg border border-emerald-200 transition-colors"
+                                className="text-xs font-black text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-2 py-0.5 rounded-lg border border-emerald-200 transition-colors"
                               >
                                 {item.lotes_activos!.length} Lotes (FEFO)
                               </button>
                             )}
                             {item.todo_vencido ? (
-                              <span className="text-[9px] font-black text-rose-700 bg-rose-50 px-2 py-0.5 rounded-lg border border-rose-200 uppercase">
+                              <span className="text-xs font-black text-rose-700 bg-rose-50 px-2 py-0.5 rounded-lg border border-rose-200 uppercase">
                                 Bloqueado POS
                               </span>
                             ) : item.tiene_stock_vencido ? (
-                              <span className="text-[9px] font-black text-amber-700 bg-amber-50 px-2 py-0.5 rounded-lg border border-amber-200">
+                              <span className="text-xs font-black text-amber-700 bg-amber-50 px-2 py-0.5 rounded-lg border border-amber-200">
                                 Lote vencido retenido
                               </span>
                             ) : null}
-                            <span className="text-[10px] font-bold text-slate-400 truncate max-w-[80px]">INVIMA: {item.registro_invima || 'N/A'}</span>
+                            <span className="text-xs font-bold text-slate-500 truncate max-w-[80px]">INVIMA: {item.registro_invima || 'N/A'}</span>
                           </div>
                         </div>
                       </div>
@@ -727,33 +726,33 @@ export default function InventarioClient({
 
                     <td className="px-4 py-4 text-center">
                       <div className="flex flex-col items-center gap-1">
-                        <span className="text-[10px] font-black text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full border border-indigo-100 uppercase">{item.seccion || 'General'}</span>
-                        {item.ubicacion && <span className="text-[9px] font-bold text-slate-400 uppercase tracking-tighter">{item.ubicacion}</span>}
+                        <span className="text-xs font-black text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full border border-indigo-100 uppercase">{item.seccion || 'General'}</span>
+                        {item.ubicacion && <span className="text-xs font-bold text-slate-500 uppercase tracking-tighter">{item.ubicacion}</span>}
                       </div>
                     </td>
 
                     <td className="px-4 py-4 text-center">
                       <div className="flex flex-col items-center gap-1">
                         <div className={`w-3 h-3 rounded-full ${expStatus.color}`} />
-                        <span className="text-[10px] font-black text-slate-900">{item.fecha_vencimiento ? format(parseISO(item.fecha_vencimiento), 'dd MMM yyyy') : 'N/A'}</span>
+                        <span className="text-xs font-black text-slate-900 whitespace-nowrap">{item.fecha_vencimiento ? format(parseISO(item.fecha_vencimiento), 'dd MMM yyyy', { locale: es }) : 'Sin fecha'}</span>
                       </div>
                     </td>
 
                     <td className="px-4 py-4 text-center">
                       <div className={`inline-flex items-center gap-3 px-4 py-2 rounded-2xl border font-black text-xs ${isCritical ? 'bg-rose-50 border-rose-100 text-rose-600' : 'bg-slate-50 border-slate-100 text-slate-700'}`}>
-                        <div className="flex flex-col items-center"><span className="text-[8px] text-slate-400">C</span>{item.cajas}</div>
+                        <div className="flex flex-col items-center"><span className="text-xs text-slate-500">C</span>{item.cajas}</div>
                         <div className="w-px h-4 bg-slate-200" />
-                        <div className="flex flex-col items-center"><span className="text-[8px] text-slate-400">B</span>{item.blisters}</div>
+                        <div className="flex flex-col items-center"><span className="text-xs text-slate-500">B</span>{item.blisters}</div>
                         <div className="w-px h-4 bg-slate-200" />
-                        <div className="flex flex-col items-center"><span className="text-[8px] text-slate-400">U</span>{item.unidades}</div>
+                        <div className="flex flex-col items-center"><span className="text-xs text-slate-500">U</span>{item.unidades}</div>
                       </div>
                     </td>
 
                     <td className="px-4 py-4">
-                      <div className="flex justify-center gap-4 text-[11px] font-black">
-                        <div className="flex flex-col items-center text-emerald-600"><span className="text-[8px] uppercase font-black">Caja</span>${pvCaja.toLocaleString()}</div>
-                        <div className="flex flex-col items-center text-emerald-600/60"><span className="text-[8px] uppercase font-black">Blis</span>${pvBlister.toLocaleString()}</div>
-                        <div className="flex flex-col items-center text-emerald-600/60"><span className="text-[8px] uppercase font-black">Unid</span>${pvUnidad.toLocaleString()}</div>
+                      <div className="flex justify-center gap-4 text-sm font-black">
+                        <div className="flex flex-col items-center text-emerald-700"><span className="text-xs font-bold text-slate-500">Caja</span>${pvCaja.toLocaleString('es-CO')}</div>
+                        <div className="flex flex-col items-center text-emerald-700"><span className="text-xs font-bold text-slate-500">Sobre</span>${pvBlister.toLocaleString('es-CO')}</div>
+                        <div className="flex flex-col items-center text-emerald-700"><span className="text-xs font-bold text-slate-500">Unidad</span>${pvUnidad.toLocaleString('es-CO')}</div>
                       </div>
                     </td>
 
@@ -779,7 +778,7 @@ export default function InventarioClient({
               })}
               {paginatedData.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-8 py-12 text-center text-slate-400 font-bold">
+                  <td colSpan={6} className="px-8 py-12 text-center text-slate-500 font-bold">
                     No se encontraron productos con los filtros actuales.
                   </td>
                 </tr>
@@ -888,7 +887,7 @@ export default function InventarioClient({
                       value={formData.principio_activo ?? ''}
                       onChange={(e) => handleInputChange('principio_activo', e.target.value)}
                     />
-                    <p className="text-[10px] font-medium text-slate-500 italic mt-1">Corresponde a la molécula principal (ej. Acetaminofén) para diferenciar del nombre de marca (Dolex).</p>
+                    <p className="text-xs font-medium text-slate-500 italic mt-1">Corresponde a la molécula principal (ej. Acetaminofén) para diferenciar del nombre de marca (Dolex).</p>
                   </div>
                   <div className="col-span-1 md:col-span-3 pt-1 grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
                     <label className="inline-flex items-center gap-3 px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer hover:bg-slate-100 transition-colors">
@@ -902,7 +901,7 @@ export default function InventarioClient({
                         <span className="text-xs font-black text-slate-800 uppercase block">
                           Requiere Fórmula Médica / Medicamento Controlado (Rx)
                         </span>
-                        <span className="text-[10px] font-medium text-slate-500">
+                        <span className="text-xs font-medium text-slate-500">
                           Mostrará alerta preventiva al vendedor en el punto de venta antes de facturar.
                         </span>
                       </div>
@@ -920,7 +919,7 @@ export default function InventarioClient({
                         <option value={5}>5%</option>
                         <option value={19}>19%</option>
                       </select>
-                      <span className="text-[10px] font-medium text-slate-500 mt-1 block">
+                      <span className="text-xs font-medium text-slate-500 mt-1 block">
                         Confirma la tarifa con el responsable contable de la droguería.
                       </span>
                     </label>
@@ -1040,20 +1039,29 @@ export default function InventarioClient({
                           <AlertCircle className="w-4 h-4" /> Stock Mínimo (Alerta)
                         </label>
                       </NumericInput>
-                      <p className="text-[10px] text-slate-500 font-medium leading-tight mt-1">El sistema generará una alerta en rojo cuando el inventario caiga a este número de cajas/unidades.</p>
+                      <p className="text-xs text-slate-500 font-medium leading-tight mt-1">El sistema generará una alerta en rojo cuando el inventario caiga a este número de cajas/unidades.</p>
                     </div>
                   </div>
                 </div>
 
                 {/* Precios */}
                 <div className="bg-slate-50 p-6 rounded-xl border border-slate-200 space-y-6">
-                  <NumericInput
-                    label={esProductoUnico ? "Costo Adquisición" : "Costo Adquisición (Caja) *"}
-                    required
-                    step="0.01"
-                    value={formData.precio_caja}
-                    onChange={(v: number) => setFormData({ ...formData, precio_caja: v })}
-                  />
+                  <div className="space-y-2">
+                    <label htmlFor="costo-adquisicion" className="text-sm font-semibold text-slate-700 block">
+                      {esProductoUnico ? "Costo Adquisición" : "Costo Adquisición (Caja) *"}
+                    </label>
+                    <div className="relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 font-bold">$</span>
+                      <CampoPesos
+                        id="costo-adquisicion"
+                        decimales
+                        required
+                        className="w-full p-3 pl-7 bg-white border border-slate-300 rounded-lg text-base font-medium focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600 outline-none transition-all shadow-sm"
+                        valor={formData.precio_caja}
+                        alCambiar={(v) => setFormData({ ...formData, precio_caja: v ?? 0 })}
+                      />
+                    </div>
+                  </div>
 
                   <div className={`grid grid-cols-1 md:grid-cols-${esProductoUnico ? '1' : '3'} gap-6`}>
                     {[
@@ -1126,7 +1134,7 @@ export default function InventarioClient({
                   <p className="text-slate-500 text-sm font-medium mt-1">Trazabilidad y control de cambios</p>
                 </div>
               </div>
-              <button onClick={() => setShowHistory(false)} className="p-3 text-slate-400 bg-slate-50 border border-slate-200 rounded-xl hover:bg-slate-100 hover:text-slate-700 transition-colors">
+              <button onClick={() => setShowHistory(false)} className="p-3 text-slate-500 bg-slate-50 border border-slate-200 rounded-xl hover:bg-slate-100 hover:text-slate-700 transition-colors">
                 <Plus className="w-6 h-6 rotate-45" />
               </button>
             </div>
@@ -1136,8 +1144,8 @@ export default function InventarioClient({
                   <div className={`absolute left-0 top-0 bottom-0 w-1.5 transition-all ${log.accion === 'ENTRADA' ? 'bg-emerald-500' : 'bg-amber-500'}`} />
                   <div className="flex-1 pl-2">
                     <div className="flex justify-between items-start mb-2">
-                      <p className="text-xs font-semibold text-slate-400">{format(parseISO(log.created_at), 'dd MMM yyyy, hh:mm a', { locale: es })}</p>
-                      <span className={`px-2.5 py-1 rounded-md text-[10px] font-bold ${log.accion === 'ENTRADA' ? 'bg-emerald-100 text-emerald-700 border border-emerald-200' : 'bg-amber-100 text-amber-700 border border-amber-200'}`}>{log.accion}</span>
+                      <p className="text-xs font-semibold text-slate-500">{format(parseISO(log.created_at), 'dd MMM yyyy, hh:mm a', { locale: es })}</p>
+                      <span className={`px-2.5 py-1 rounded-md text-xs font-bold ${log.accion === 'ENTRADA' ? 'bg-emerald-100 text-emerald-700 border border-emerald-200' : 'bg-amber-100 text-amber-700 border border-amber-200'}`}>{log.accion}</span>
                     </div>
                     <p className="text-base font-bold text-slate-700 mb-1">Operador: <span className="font-semibold text-indigo-600">{log.operador ? log.operador.split('@')[0] : 'Sistema'}</span></p>
                     <p className="text-sm text-slate-500 leading-relaxed">{log.detalles}</p>
@@ -1256,7 +1264,7 @@ export default function InventarioClient({
                 {importRows.length > 0 && (
                   <div className="rounded-2xl border border-slate-200 overflow-x-auto">
                     <table className="w-full text-xs text-left">
-                      <thead className="bg-slate-50 text-[10px] font-black uppercase text-slate-400">
+                      <thead className="bg-slate-50 text-xs font-black uppercase text-slate-500">
                         <tr>
                           <th className="px-3 py-2">Código</th>
                           <th className="px-3 py-2">Producto</th>
@@ -1274,13 +1282,13 @@ export default function InventarioClient({
                             <td className="px-3 py-2">
                               {r.cajas}/{r.blisters}/{r.unidades}
                             </td>
-                            <td className="px-3 py-2 font-bold">${r.precio_caja.toLocaleString()}</td>
+                            <td className="px-3 py-2 font-bold">${r.precio_caja.toLocaleString('es-CO')}</td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
                     {importRows.length > 5 && (
-                      <p className="px-3 py-1.5 text-[11px] font-semibold text-slate-400 bg-slate-50 border-t border-slate-100">
+                      <p className="px-3 py-1.5 text-xs font-semibold text-slate-500 bg-slate-50 border-t border-slate-100">
                         ... y {importRows.length - 5} productos adicionales listos para importar.
                       </p>
                     )}
@@ -1346,7 +1354,7 @@ export default function InventarioClient({
           <div className="bg-white rounded-3xl w-[calc(100vw-2rem)] max-w-2xl p-6 md:p-8 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
             <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
               <div>
-                <p className="text-[10px] font-black uppercase tracking-widest text-emerald-600">
+                <p className="text-xs font-black uppercase tracking-widest text-emerald-600">
                   Control Multi-Lote FEFO (Primero en vencer, primero en salir)
                 </p>
                 <h2 className="text-xl font-black text-slate-900 mt-1">
@@ -1386,15 +1394,15 @@ export default function InventarioClient({
                               Lote: {loteItem.lote}
                             </span>
                             {loteItem.vencido ? (
-                              <span className="text-[10px] font-black uppercase bg-rose-600 text-white px-2 py-0.5 rounded-md">
+                              <span className="text-xs font-black uppercase bg-rose-600 text-white px-2 py-0.5 rounded-md">
                                 VENCIDO • BLOQUEADO EN POS
                               </span>
                             ) : idx === 0 ? (
-                              <span className="text-[10px] font-black uppercase bg-emerald-100 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-md">
+                              <span className="text-xs font-black uppercase bg-emerald-100 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-md">
                                 #1 Sale primero (FEFO)
                               </span>
                             ) : (
-                              <span className="text-[10px] font-black uppercase bg-slate-200 text-slate-700 px-2 py-0.5 rounded-md">
+                              <span className="text-xs font-black uppercase bg-slate-200 text-slate-700 px-2 py-0.5 rounded-md">
                                 #{idx + 1} En reserva
                               </span>
                             )}
@@ -1408,7 +1416,7 @@ export default function InventarioClient({
                                 : 'Sin fecha'}
                             </span>
                             {loteItem.costo_caja !== null && (
-                              <span className="text-slate-400">
+                              <span className="text-slate-500">
                                 • Costo caja: {formatCurrency(loteItem.costo_caja)}
                               </span>
                             )}
@@ -1418,9 +1426,9 @@ export default function InventarioClient({
                         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                           <div className="inline-flex items-center gap-2 bg-white border border-slate-200 px-3 py-1.5 rounded-xl text-sm font-black text-slate-800">
                             <span>{loteItem.cajas}C</span>
-                            <span className="text-slate-300">|</span>
+                            <span className="text-slate-500">|</span>
                             <span>{loteItem.blisters}B</span>
-                            <span className="text-slate-300">|</span>
+                            <span className="text-slate-500">|</span>
                             <span>{loteItem.unidades}U</span>
                           </div>
                           {loteItem.id && esAdmin && (

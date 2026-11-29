@@ -25,9 +25,9 @@ import { limpiarCatalogoLocal } from '@/lib/catalogo/store'
 import { borrarTodasLasVentasEnEspera } from '@/lib/pos/ventas-en-espera'
 
 const tenantNavigation = [
-  { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, adminOnly: false },
+  { name: 'Inicio', href: '/dashboard', icon: LayoutDashboard, adminOnly: false },
+  { name: 'Vender', href: '/facturas', icon: ReceiptText, adminOnly: false },
   { name: 'Inventario', href: '/inventario', icon: Package, adminOnly: false },
-  { name: 'Facturación', href: '/facturas', icon: ReceiptText, adminOnly: false },
   { name: 'Temperatura y humedad', href: '/calidad', icon: Thermometer, adminOnly: false },
   { name: 'Compras', href: '/compras', icon: ShoppingCart, adminOnly: true },
   { name: 'Proveedores', href: '/proveedores', icon: Truck, adminOnly: true },
@@ -114,8 +114,8 @@ function SidebarInner({
             </span>
             <span
               className={cn(
-                'text-[10px] font-black uppercase tracking-widest block',
-                isSuperAdmin ? 'text-indigo-600' : 'text-slate-400'
+                'text-xs font-black uppercase tracking-widest block',
+                isSuperAdmin ? 'text-indigo-600' : 'text-slate-500'
               )}
             >
               {isSuperAdmin
@@ -131,7 +131,7 @@ function SidebarInner({
       <div className="flex-1 overflow-y-auto py-8 px-4 space-y-2">
         {isSuperAdmin && (
           <>
-            <p className="px-4 pb-2 text-[10px] font-black uppercase tracking-widest text-slate-400">
+            <p className="px-4 pb-2 text-xs font-black uppercase tracking-widest text-slate-500">
               Plataforma SaaS
             </p>
             {superAdminNavigation.map((item) => {
@@ -162,7 +162,7 @@ function SidebarInner({
                   <item.icon
                     className={cn(
                       'h-5 w-5 transition-colors',
-                      isActive ? 'text-indigo-600' : 'text-slate-400 group-hover:text-slate-600'
+                      isActive ? 'text-indigo-600' : 'text-slate-500 group-hover:text-slate-600'
                     )}
                   />
                   {item.name}
@@ -176,7 +176,7 @@ function SidebarInner({
         {(!isSuperAdmin || hasActiveTenant) && (
           <>
             {isSuperAdmin && hasActiveTenant && (
-              <p className="px-4 pt-4 pb-1 text-[10px] font-black uppercase tracking-widest text-emerald-600">
+              <p className="px-4 pt-4 pb-1 text-xs font-black uppercase tracking-widest text-emerald-600">
                 Sede Activa: {drogueriaNombre}
               </p>
             )}
@@ -198,7 +198,7 @@ function SidebarInner({
                   <item.icon
                     className={cn(
                       'h-5 w-5 transition-colors',
-                      isActive ? 'text-emerald-600' : 'text-slate-400 group-hover:text-slate-600'
+                      isActive ? 'text-emerald-600' : 'text-slate-500 group-hover:text-slate-600'
                     )}
                   />
                   {item.name}

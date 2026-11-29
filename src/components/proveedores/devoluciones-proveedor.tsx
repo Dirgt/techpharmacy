@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { PackageX } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '@/lib/toast'
 import { createClient } from '@/lib/supabase/client'
 import { mensajeErrorBD } from '@/lib/errors'
 import { formatCurrency } from '@/lib/utils'

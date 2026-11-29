@@ -8,8 +8,9 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { KeyRound, Mail, Shield, User, Loader2, Building2 } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '@/lib/toast'
 import { changeOwnPassword, updateOwnDrogueriaFiscal } from '@/app/actions/auth'
+import { SelectorTamanoLetra } from '@/components/configuracion/selector-tamano-letra'
 
 export default function ConfigClient({ profile, userEmail }: { profile: any; userEmail: string }) {
   const router = useRouter()
@@ -78,10 +79,12 @@ export default function ConfigClient({ profile, userEmail }: { profile: any; use
           </div>
           Mi Perfil y Configuración
         </h1>
-        <p className="text-slate-500 font-bold mt-2">
-          Gestiona tus credenciales y los datos fiscales de tu droguería.
+        <p className="text-slate-600 font-bold mt-2">
+          Gestiona tus credenciales, el tamaño de la letra y los datos fiscales de tu droguería.
         </p>
       </div>
+
+      <SelectorTamanoLetra />
 
       <div className="grid gap-8 md:grid-cols-2">
         {/* Información del Perfil */}
@@ -94,13 +97,13 @@ export default function ConfigClient({ profile, userEmail }: { profile: any; use
           </CardHeader>
           <CardContent className="p-8 space-y-6">
             <div className="space-y-1">
-              <p className="text-xs font-black text-slate-400 uppercase tracking-widest">
+              <p className="text-xs font-black text-slate-500 uppercase tracking-widest">
                 Nombre Completo
               </p>
               <p className="text-lg font-bold text-slate-900">{profile?.full_name}</p>
             </div>
             <div className="space-y-1">
-              <p className="text-xs font-black text-slate-400 uppercase tracking-widest">
+              <p className="text-xs font-black text-slate-500 uppercase tracking-widest">
                 Correo de Acceso
               </p>
               <div className="flex items-center text-slate-900 font-bold text-lg">
@@ -109,7 +112,7 @@ export default function ConfigClient({ profile, userEmail }: { profile: any; use
               </div>
             </div>
             <div className="space-y-1">
-              <p className="text-xs font-black text-slate-400 uppercase tracking-widest">
+              <p className="text-xs font-black text-slate-500 uppercase tracking-widest">
                 Rol del Sistema
               </p>
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-xl text-xs font-black uppercase tracking-widest border bg-purple-50 text-purple-700 border-purple-100 mt-1">
@@ -252,7 +255,7 @@ export default function ConfigClient({ profile, userEmail }: { profile: any; use
                     placeholder="Solo referencia interna; requiere integración DIAN independiente"
                     className="h-11 rounded-xl bg-slate-50 border-slate-200 font-medium px-4"
                   />
-                  <p className="text-[11px] font-semibold text-amber-700 leading-relaxed">
+                  <p className="text-xs font-semibold text-amber-700 leading-relaxed">
                     TechPharmacy emite comprobantes internos. Este campo no genera CUFE/CUDE, XML,
                     firma ni validación ante la DIAN.
                   </p>

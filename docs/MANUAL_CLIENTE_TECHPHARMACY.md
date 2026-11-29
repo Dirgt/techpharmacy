@@ -12,21 +12,28 @@ Cada droguería cuenta con su propio portal web exclusivo (por ejemplo: `https:/
 2. Escribe tu **Correo Electrónico** y **Contraseña** (puedes pulsar el ícono del ojo para verificar lo que escribiste antes de entrar).
 3. Por seguridad multi-sucursal, una cuenta operativa solo puede iniciar sesión desde el enlace de su droguería asignada.
 4. **Protección contra accesos no autorizados:** si se ingresan **8 intentos fallidos seguidos** con una misma cuenta/dirección, el acceso se bloquea temporalmente por 15 minutos como medida preventiva.
+5. **¿Olvidaste tu contraseña?** Toca ese enlace debajo de la contraseña: el administrador de la droguería te asigna una nueva desde **Usuarios → Configurar Contraseña**. Si el administrador es quien la olvidó, debe comunicarse con el soporte de TechPharmacy.
+6. Al entrar, el **vendedor** llega directo a **Vender** (o a abrir la caja) y el **administrador** al **Inicio**.
+
+### Lectura cómoda (letra, avisos y montos)
+- **Tamaño de letra:** en **Mi Perfil → Tamaño de letra** elige **Normal**, **Grande** o **Muy grande**. Agranda letras y botones solo en ese computador (cada equipo guarda el suyo). También puedes usar `Ctrl` + `+` del navegador.
+- **Avisos:** salen arriba en el centro. Los de error duran 15 segundos y los demás 6; pasa el mouse encima para que no se cierren o ciérralos con la **X**.
+- **Montos de dinero:** escríbelos como los cuentas, con o sin puntos (`200.000` o `200000`); el campo los muestra con puntos de miles. En los costos de compra los centavos van con coma (`12.345,50`).
 
 ### Roles disponibles en tu droguería
 | Rol | Qué puede hacer | Qué NO puede hacer |
 |---|---|---|
-| **Vendedor (Mostrador)** | Ver Dashboard, consultar Inventario, abrir/cerrar Caja, facturar en POS (contado/crédito), cobrar cartera y consultar Cronograma. | Crear o editar usuarios, anular facturas, ver Compras, Proveedores ni Reportes gerenciales. |
+| **Vendedor (Mostrador)** | Ver Inicio, consultar Inventario, abrir/cerrar Caja, vender en el POS (contado/crédito), cobrar cartera y consultar Cronograma. | Crear o editar usuarios, anular facturas, ver Compras, Proveedores ni Reportes gerenciales. |
 | **Administrador (Sede)** | Todo lo del Vendedor + gestionar Compras, Proveedores, Reportes, Usuarios de su sede, Importar inventario por CSV/Excel y Anular facturas. | Ver ni modificar información de otras droguerías. |
 
 > **Nota de servicio:** Si tu plan vence o el servicio es suspendido temporalmente, al ingresar verás un aviso informativo; **ninguno de tus datos, facturas ni inventario se borra** y todo vuelve a operar al instante al reactivar el plan.
 
 ---
 
-## 2. Dashboard (Centro de Control Farmacéutico)
+## 2. Inicio (Centro de Control Farmacéutico)
 
-Al iniciar sesión aterrizas en el **Centro de Control Farmacéutico**, donde supervisas toda tu droguería de un vistazo:
-- **Barra de Comando Rápido:** muestra si tu **Caja está Abierta o Cerrada** (con su base inicial), cuántos usuarios están activos y botones directos para **Ir a Facturación**, **Recibir Mercancía** o **Inventario & Lotes**.
+En **Inicio** (el primer botón del menú; el administrador llega aquí al entrar) supervisas toda tu droguería de un vistazo:
+- **Barra de Comando Rápido:** muestra si tu **Caja está Abierta o Cerrada** (con su base inicial), cuántos usuarios están activos y botones directos para **Ir a Vender**, **Recibir Mercancía** o **Inventario & Lotes**.
 - **Primeros pasos (Administrador):** guía de arranque con lo que falta para dejar la droguería funcionando (datos de la sede, cargar productos, abrir caja, primera venta, planilla de temperatura y usuarios del equipo). Se oculta al completarla o con la X.
 - **Facturación de Hoy:** total vendido en el día (ya descontadas las devoluciones), comparativo porcentual contra ayer, número de ventas, ticket promedio y barra divisoria entre **Efectivo** y **Pagos Digitales**.
 - **Ganancia de Hoy (Administrador):** lo vendido sin IVA menos el costo de lo vendido, con su margen. El detalle está en **Reportes → Ganancias**.
@@ -85,7 +92,7 @@ Ideal para arrancar una droguería nueva en minutos o actualizar precios y exist
 > **Alcance fiscal actual:** TechPharmacy registra la operación comercial y genera un **comprobante interno de venta**. No genera CUFE/CUDE, XML, firma digital ni validación ante la DIAN, por lo que el comprobante **no reemplaza la factura electrónica ni el documento equivalente electrónico**. Cada droguería debe continuar emitiendo su documento fiscal mediante su proveedor tecnológico o la solución que le corresponda hasta que se habilite una integración DIAN certificada.
 
 ### 4.1 Apertura de Caja (obligatoria para facturar)
-Antes de registrar ventas, el vendedor o administrador debe hacer clic en **Abrir Caja** e ingresar la base en efectivo inicial de la gaveta. En la barra superior siempre verás si la caja está **Caja Abierta** (verde) o **Caja Cerrada** (ámbar).
+En el menú, la pantalla de venta se llama **Vender**. Antes de registrar ventas, el vendedor o administrador debe hacer clic en **Abrir Caja** e ingresar la base en efectivo inicial de la gaveta (por ejemplo `200.000`; puede ser `0`). En la barra superior siempre verás si la caja está **Caja Abierta** (verde) o **Caja Cerrada** (ámbar).
 
 ### 4.2 Venta Rápida en Mostrador (POS)
 1. **Buscar o escanear producto (el vendedor elige directo qué pidió el cliente):** escribe el nombre o pasa el lector de código de barras.
@@ -142,7 +149,7 @@ En la pestaña **Historial / Caja**:
 - **Anular factura:** si hubo un error de digitación o devolución del cliente, un **Administrador** puede hacer clic en **Anular**, escribir el motivo y confirmar. Automáticamente:
   1. La factura queda marcada como **Anulada** (con su motivo guardado y visible).
   2. Todas las **cajas, blísters y unidades vendidas regresan al inventario** convirtiendo unidades/blísters si aplica.
-  3. El monto anulado deja de sumar en los KPIs del turno, Dashboard y Reportes, y queda registrado en auditoría.
+  3. El monto anulado deja de sumar en los KPIs del turno, Inicio y Reportes, y queda registrado en auditoría.
 
 ### 4.4.1 Devolución de productos (parcial o total)
 Cuando el cliente devuelve solo parte de lo que compró, usa **Devolver** en la venta (en **Ventas del Día**):
@@ -165,7 +172,7 @@ Al finalizar el turno, presiona **Cerrar Caja**:
 
 ### 4.7 Planilla de temperatura y humedad (Resolución 1403 de 2007)
 En **Temperatura y humedad** cada turno registra dos lecturas al día (mañana y tarde) del área de almacenamiento y, si la droguería tiene nevera, de la cadena de frío:
-- Si a las **10:00** falta la lectura de la mañana o a las **16:00** la de la tarde, aparece un aviso en el Dashboard y en Facturación.
+- Si a las **10:00** falta la lectura de la mañana o a las **16:00** la de la tarde, aparece un aviso en Inicio y en Vender.
 - Las lecturas fuera de rango se marcan en rojo; anota en observaciones la acción tomada.
 - El administrador ajusta los rangos (por defecto 15–30 °C, humedad hasta 70 % y nevera 2–8 °C). **Confírmalos con tu director técnico o regente.**
 - **Imprimir** genera la planilla del mes lista para firmar y archivar. Un vendedor solo registra lecturas del día; el administrador puede completar o corregir los últimos 7 días (las correcciones quedan en la auditoría).
@@ -178,7 +185,7 @@ En **Temperatura y humedad** cada turno registra dos lecturas al día (mañana y
 - **Compras, Recepción Técnica Multi-Lote y Cuentas por Pagar:** registro de facturas de compra a proveedores con **Lote**, **Fecha de Vencimiento** y **Estado Técnico (Conforme / Con observación)** por cada producto. Si ya existían cajas de un lote viejo, el sistema conserva ambos lotes separados (FEFO) y recalcula automáticamente el costo de caja, blíster y unidad. Desde **Ver Detalles / Acta** puedes imprimir el **Acta de Recepción Técnica de Medicamentos** (con firmas para Secretaría de Salud), además de filtrar **Por Pagar** y liquidar facturas pendientes con el botón **Pagar**.
 - **Reportes, Arqueos, Pedido Sugerido y Auditoría Global:** organizado en 4 pestañas clave para la toma de decisiones:
   - **Resumen Financiero + Exportar Contable CSV:** métricas diarias y semanales de ingresos reales vs egresos (repartiendo automáticamente los pagos mixtos en efectivo, tarjeta y transferencia), top 10 de productos más vendidos y selector de mes para descargar todas las facturas del periodo en **CSV listo para Excel / contador**.
-  - **Ganancias:** responde "¿cuánto gané?" para hoy, ayer, la semana, el mes o las fechas que elijas: lo vendido sin IVA menos lo que costó cada producto según su lote, los gastos del periodo, la ganancia por día y por producto (con los que dejan pérdida marcados) y exportación a Excel. El Dashboard muestra la **Ganancia de hoy** al administrador.
+  - **Ganancias:** responde "¿cuánto gané?" para hoy, ayer, la semana, el mes o las fechas que elijas: lo vendido sin IVA menos lo que costó cada producto según su lote, los gastos del periodo, la ganancia por día y por producto (con los que dejan pérdida marcados) y exportación a Excel. El Inicio muestra la **Ganancia de hoy** al administrador.
   - **Arqueos de Caja:** historial completo de aperturas y cierres de turno con efectivo esperado, efectivo contado por el vendedor, cálculo automático de **cuadrada / sobrante / faltante** y exportación a Excel.
   - **Pedido Sugerido Inteligente:** cruza automáticamente tus ventas de los últimos 30 días, stock mínimo y existencias actuales para recomendarte exactamente **cuántas cajas pedir** de cada medicamento, con exportación directa a Excel.
   - **Auditoría Global:** bitácora buscable con fecha, usuario y detalle de acciones críticas (creación/edición/eliminación de usuarios, anulaciones de facturas, abonos, bajas de lotes, pagos a proveedores y cierres de caja).

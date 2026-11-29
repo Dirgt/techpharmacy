@@ -36,6 +36,7 @@ import { AvisoPlanilla } from '@/components/calidad/aviso-planilla'
 import { PrimerosPasos } from '@/components/dashboard/primeros-pasos'
 import { formatCurrency } from '@/lib/utils'
 import { margenPct } from '@/lib/reportes/utilidad'
+import { formatearFechaCorta } from '@/lib/date/bogota'
 
 export interface DashboardSeriePoint {
   fecha: string
@@ -554,7 +555,7 @@ export function DashboardClient({
         <div className="relative z-10 flex flex-col xl:flex-row xl:items-center justify-between gap-5">
           <div className="space-y-2.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 px-3 py-1 text-[11px] font-bold text-emerald-200">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 px-3 py-1 text-xs font-bold text-emerald-200">
                 <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
                 {drogueriaNombre} • Plan {planLabel}
               </span>
@@ -638,7 +639,7 @@ export function DashboardClient({
               className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-400 px-5 py-2.5 text-xs sm:text-sm font-black text-slate-950 shadow-lg shadow-emerald-500/30 transition-all hover:from-emerald-300 hover:to-teal-300 hover:scale-[1.02]"
             >
               <ReceiptText className="h-4 w-4" />
-              Ir a Facturación
+              Ir a Vender
               <ArrowUpRight className="h-4 w-4" />
             </Link>
           </div>
@@ -657,7 +658,7 @@ export function DashboardClient({
         <div className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition-all hover:border-emerald-300 hover:shadow-md">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-[11px] font-black uppercase tracking-wider text-slate-400">
+              <p className="text-xs font-black uppercase tracking-wider text-slate-500">
                 Facturación de Hoy
               </p>
               <p className="mt-1.5 text-2xl sm:text-3xl font-black tracking-tight text-slate-900">
@@ -695,7 +696,7 @@ export function DashboardClient({
           )}
 
           <div className="mt-3.5 pt-3 border-t border-slate-100 space-y-1.5">
-            <div className="flex justify-between text-[11px] font-bold">
+            <div className="flex justify-between text-xs font-bold">
               <span className="text-emerald-700">
                 Efectivo: {formatCurrency(active.efectivoHoy)}
               </span>
@@ -745,7 +746,7 @@ export function DashboardClient({
                 </Link>
               </div>
               {utilidadHoy.estimado && (
-                <p className="mt-1 text-xs font-semibold text-slate-400">
+                <p className="mt-1 text-xs font-semibold text-slate-500">
                   Incluye ventas anteriores con costo estimado.
                 </p>
               )}
@@ -754,7 +755,7 @@ export function DashboardClient({
             <>
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="text-[11px] font-black uppercase tracking-wider text-slate-400">
+                  <p className="text-xs font-black uppercase tracking-wider text-slate-500">
                     Ventas ({rangeDays} Días)
                   </p>
                   <p className="mt-1.5 text-2xl sm:text-3xl font-black tracking-tight text-slate-900">
@@ -783,7 +784,7 @@ export function DashboardClient({
             </>
           )}
 
-          <div className="mt-3.5 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px]">
+          <div className="mt-3.5 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
             <span className="font-bold text-slate-500">Cartera por cobrar:</span>
             <span
               className={`font-black px-2 py-0.5 rounded-md ${
@@ -801,7 +802,7 @@ export function DashboardClient({
         <div className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition-all hover:border-sky-300 hover:shadow-md">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-[11px] font-black uppercase tracking-wider text-slate-400">
+              <p className="text-xs font-black uppercase tracking-wider text-slate-500">
                 {isAdminOrSuper ? 'Valor Venta Inventario' : 'Catálogo Disponible'}
               </p>
               <p className="mt-1.5 text-2xl sm:text-3xl font-black tracking-tight text-slate-900">
@@ -822,7 +823,7 @@ export function DashboardClient({
             </span>
           </div>
 
-          <div className="mt-3.5 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px]">
+          <div className="mt-3.5 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
             {isAdminOrSuper ? (
               <>
                 <span className="font-bold text-slate-500">Costo invertido:</span>
@@ -843,7 +844,7 @@ export function DashboardClient({
         <div className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition-all hover:border-amber-300 hover:shadow-md">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-[11px] font-black uppercase tracking-wider text-slate-400">
+              <p className="text-xs font-black uppercase tracking-wider text-slate-500">
                 Blindaje Sanitario FEFO
               </p>
               <p className="mt-1.5 text-2xl sm:text-3xl font-black tracking-tight text-slate-900">
@@ -868,7 +869,7 @@ export function DashboardClient({
             </div>
           </div>
 
-          <div className="mt-3 flex flex-wrap gap-1.5 text-[11px] font-black">
+          <div className="mt-3 flex flex-wrap gap-1.5 text-xs font-black">
             <span
               className={`rounded-md px-2 py-0.5 border ${
                 conteoVencidos > 0
@@ -898,7 +899,7 @@ export function DashboardClient({
             </span>
           </div>
 
-          <div className="mt-3.5 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px]">
+          <div className="mt-3.5 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
             <span className="font-semibold text-slate-500">
               {conteoVencidos > 0
                 ? 'Bloqueados automáticamente en POS'
@@ -989,7 +990,7 @@ export function DashboardClient({
             {/* Franja resumen rápida dentro de la gráfica */}
             <div className="grid grid-cols-3 gap-3 py-4">
               <div className="rounded-2xl bg-emerald-50/60 border border-emerald-100 px-4 py-2.5">
-                <span className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-emerald-700">
+                <span className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-emerald-700">
                   <span className="h-2 w-2 rounded-full bg-emerald-500" />
                   Ingresos ({rangeDays}d)
                 </span>
@@ -999,7 +1000,7 @@ export function DashboardClient({
               </div>
 
               <div className="rounded-2xl bg-rose-50/60 border border-rose-100 px-4 py-2.5">
-                <span className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-rose-700">
+                <span className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-rose-700">
                   <span className="h-2 w-2 rounded-full bg-rose-500" />
                   Compras y Gastos
                 </span>
@@ -1009,7 +1010,7 @@ export function DashboardClient({
               </div>
 
               <div className="rounded-2xl bg-slate-50 border border-slate-200/80 px-4 py-2.5">
-                <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 block">
+                <span className="text-xs font-black uppercase tracking-wider text-slate-500 block">
                   Balance Operativo
                 </span>
                 <p
@@ -1050,14 +1051,14 @@ export function DashboardClient({
                       </div>
                       <div className="min-w-0">
                         <p className="text-xs font-black text-slate-800 truncate">{row.label}</p>
-                        <p className="text-[11px] text-slate-400 truncate">{row.sub}</p>
+                        <p className="text-xs text-slate-500 truncate">{row.sub}</p>
                       </div>
                     </div>
                     <div className="text-right shrink-0">
                       <p className="text-xs font-black text-slate-900">
                         {formatCurrency(row.amount)}
                       </p>
-                      <p className="text-[10px] font-bold text-slate-400">{row.pct}%</p>
+                      <p className="text-xs font-bold text-slate-500">{row.pct}%</p>
                     </div>
                   </div>
                   <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
@@ -1073,7 +1074,7 @@ export function DashboardClient({
 
           <div className="rounded-2xl border border-emerald-200/70 bg-gradient-to-br from-emerald-50/80 to-teal-50/50 p-4 flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-[10px] font-black uppercase tracking-wider text-emerald-800">
+              <p className="text-xs font-black uppercase tracking-wider text-emerald-800">
                 Cierre sin descuadres
               </p>
               <p className="text-xs font-semibold text-emerald-950/80 mt-0.5">
@@ -1137,7 +1138,7 @@ export function DashboardClient({
                 key={tab.id}
                 type="button"
                 onClick={() => setAlertTab(tab.id)}
-                className={`rounded-xl px-2.5 py-1 text-[11px] font-black transition-colors cursor-pointer ${
+                className={`rounded-xl px-2.5 py-1 text-xs font-black transition-colors cursor-pointer ${
                   alertTab === tab.id
                     ? 'bg-slate-900 text-white'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
@@ -1174,19 +1175,19 @@ export function DashboardClient({
                       )}
                     </div>
                     <div className="min-w-0">
-                      <p className="text-xs font-black text-slate-900 truncate">{item.nombre}</p>
-                      <p className="text-[11px] font-medium text-slate-500 truncate">
+                      <p className="text-sm font-black text-slate-900 truncate">{item.nombre}</p>
+                      <p className="text-xs font-medium text-slate-600 truncate">
                         {item.tipo === 'vencido'
-                          ? `Venció: ${item.fechaVencimiento}${item.lote ? ` • Lote ${item.lote}` : ''}`
+                          ? `Venció: ${formatearFechaCorta(item.fechaVencimiento) || 'sin fecha'}${item.lote ? ` • Lote ${item.lote}` : ''}`
                           : item.tipo === 'por_vencer'
-                            ? `Vence: ${item.fechaVencimiento}${item.lote ? ` • Lote ${item.lote}` : ''}`
+                            ? `Vence: ${formatearFechaCorta(item.fechaVencimiento) || 'sin fecha'}${item.lote ? ` • Lote ${item.lote}` : ''}`
                             : `Quedan ${item.cajas} caja(s) • Mínimo ${item.stockMinimo}`}
                       </p>
                     </div>
                   </div>
 
                   <span
-                    className={`shrink-0 rounded-md px-2 py-0.5 text-[10px] font-black uppercase border ${
+                    className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-black uppercase border ${
                       item.tipo === 'vencido'
                         ? 'bg-rose-50 text-rose-700 border-rose-200'
                         : item.tipo === 'por_vencer'
@@ -1208,7 +1209,7 @@ export function DashboardClient({
                   <CheckCircle2 className="h-6 w-6" />
                 </div>
                 <p className="text-sm font-black text-slate-800">Estantería al día</p>
-                <p className="text-xs text-slate-400 mt-0.5 max-w-[220px]">
+                <p className="text-xs text-slate-500 mt-0.5 max-w-[220px]">
                   No tienes alertas pendientes en esta categoría sanitaria.
                 </p>
               </div>
@@ -1252,7 +1253,7 @@ export function DashboardClient({
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2.5 min-w-0">
                         <span
-                          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-[11px] font-black ${
+                          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-xs font-black ${
                             idx === 0
                               ? 'bg-amber-100 text-amber-800'
                               : idx === 1
@@ -1272,7 +1273,7 @@ export function DashboardClient({
                         <span className="text-xs font-black text-slate-900 block">
                           {formatCurrency(prod.ingresosEstimados)}
                         </span>
-                        <span className="text-[10px] font-bold text-slate-400">
+                        <span className="text-xs font-bold text-slate-500">
                           {prod.unidadesEquiv} uds despachadas
                         </span>
                       </div>
@@ -1288,11 +1289,11 @@ export function DashboardClient({
               })
             ) : (
               <div className="py-12 flex flex-col items-center justify-center text-center">
-                <div className="rounded-2xl bg-slate-100 p-3 text-slate-400 mb-2.5">
+                <div className="rounded-2xl bg-slate-100 p-3 text-slate-500 mb-2.5">
                   <Award className="h-6 w-6" />
                 </div>
                 <p className="text-sm font-black text-slate-700">Aún sin historial de rotación</p>
-                <p className="text-xs text-slate-400 mt-0.5 max-w-[230px]">
+                <p className="text-xs text-slate-500 mt-0.5 max-w-[230px]">
                   Al facturar en el POS verás aquí los medicamentos más vendidos de tu barrio.
                 </p>
               </div>
@@ -1335,12 +1336,12 @@ export function DashboardClient({
                           #{fac.numeroFormateado}
                         </span>
                         <span
-                          className={`rounded-md border px-1.5 py-0.5 text-[10px] font-black ${badge.cls}`}
+                          className={`rounded-md border px-1.5 py-0.5 text-xs font-black ${badge.cls}`}
                         >
                           {badge.label}
                         </span>
                       </div>
-                      <p className="text-[11px] font-medium text-slate-500 truncate mt-0.5">
+                      <p className="text-xs font-medium text-slate-500 truncate mt-0.5">
                         {fac.clienteNombre || 'Consumidor Final'}
                       </p>
                     </div>
@@ -1350,7 +1351,7 @@ export function DashboardClient({
                         <p className="text-xs font-black text-slate-900">
                           {formatCurrency(fac.total)}
                         </p>
-                        <p className="text-[10px] font-semibold text-slate-400">
+                        <p className="text-xs font-semibold text-slate-500">
                           {new Date(fac.createdAt).toLocaleTimeString('es-CO', {
                             hour: '2-digit',
                             minute: '2-digit',
@@ -1376,14 +1377,14 @@ export function DashboardClient({
                   <ReceiptText className="h-6 w-6" />
                 </div>
                 <p className="text-sm font-black text-slate-700">Sin recibos emitidos aún</p>
-                <p className="text-xs text-slate-400 mt-0.5 max-w-[230px]">
+                <p className="text-xs text-slate-500 mt-0.5 max-w-[230px]">
                   Abre el mostrador POS para registrar tu primera venta rápida.
                 </p>
                 <Link prefetch={false}
                   href="/facturas"
                   className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-black text-white hover:bg-emerald-700"
                 >
-                  Ir a Facturación <ArrowRight className="h-3.5 w-3.5" />
+                  Ir a Vender <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
             )}

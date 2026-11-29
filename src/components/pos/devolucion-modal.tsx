@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { Minus, Plus, RotateCcw, X } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '@/lib/toast'
 import { formatCurrency } from '@/lib/utils'
 import {
   MOTIVOS_DEVOLUCION,
@@ -64,7 +64,7 @@ function Paso({
         <Plus className="w-4 h-4" />
       </button>
       <span className="text-sm font-semibold text-slate-500">
-        {etiqueta} <span className="text-slate-400">(máx. {max})</span>
+        {etiqueta} <span className="text-slate-500">(máx. {max})</span>
       </span>
     </div>
   )
@@ -224,7 +224,7 @@ export function DevolucionModal({
             onClick={onCerrar}
             disabled={guardando}
             aria-label="Cerrar"
-            className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"
+            className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100"
           >
             <X className="w-5 h-5" />
           </button>

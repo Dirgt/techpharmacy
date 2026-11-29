@@ -4,9 +4,10 @@ import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { Database } from '@/lib/supabase/database.types'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { Input, clasesInput } from '@/components/ui/input'
+import { CampoPesos } from '@/components/ui/campo-pesos'
 import { Label } from '@/components/ui/label'
-import { toast } from 'sonner'
+import { toast } from '@/lib/toast'
 import { useBarcodeScanner } from '@/hooks/use-barcode-scanner'
 import {
   AlertCircle,
@@ -43,7 +44,7 @@ import {
   registrarCompra,
 } from '@/app/actions/tesoreria'
 import { getBogotaMonthString } from '@/lib/date/bogota'
-import { formatCurrency } from '@/lib/utils'
+import { cn, formatCurrency } from '@/lib/utils'
 import type { UserDrogueria } from '@/lib/auth/session'
 import {
   Dialog,
@@ -595,12 +596,12 @@ export default function ComprasClient({
         <div className="relative z-10 flex flex-col xl:flex-row xl:items-center justify-between gap-5">
           <div className="space-y-2.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 px-3 py-1 text-[11px] font-bold text-emerald-200">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 px-3 py-1 text-xs font-bold text-emerald-200">
                 <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
                 Abastecimiento & Recepción FEFO
               </span>
               <span
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold ${
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${
                   cajaEstaAbierta
                     ? 'border-emerald-400/30 bg-white/10 text-emerald-200'
                     : 'border-amber-400/30 bg-amber-500/15 text-amber-200'
@@ -609,7 +610,7 @@ export default function ComprasClient({
                 <Wallet className="h-3 w-3" />
                 {cajaEstaAbierta ? 'Caja Abierta para pagos en efectivo' : 'Caja Cerrada (Pagos por banco o crédito)'}
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-white/15 px-3 py-1 text-[11px] font-semibold text-slate-200">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-white/15 px-3 py-1 text-xs font-semibold text-slate-200">
                 <Truck className="h-3 w-3 text-teal-300" />
                 {proveedoresList.length} proveedor(es)
               </span>
@@ -676,7 +677,7 @@ export default function ComprasClient({
         <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition-all hover:border-emerald-300 hover:shadow-md">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-[11px] font-black uppercase tracking-wider text-slate-400">
+              <p className="text-xs font-black uppercase tracking-wider text-slate-500">
                 Volumen de Compras
               </p>
               <p className="mt-1.5 text-2xl sm:text-3xl font-black tracking-tight text-slate-900">
@@ -693,8 +694,8 @@ export default function ComprasClient({
               {formatCurrency(resumenCompras.totalMes)} ({compras.length} fact.)
             </span>
           </div>
-          <div className="mt-2 flex items-center justify-between gap-2 text-[11px]">
-            <span className="font-semibold text-slate-400">
+          <div className="mt-2 flex items-center justify-between gap-2 text-xs">
+            <span className="font-semibold text-slate-500">
               {historialCompleto
                 ? 'Historial completo'
                 : historialDesde
@@ -728,7 +729,7 @@ export default function ComprasClient({
         >
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-[11px] font-black uppercase tracking-wider text-amber-700">
+              <p className="text-xs font-black uppercase tracking-wider text-amber-700">
                 Cuentas por Pagar
               </p>
               <p className="mt-1.5 text-2xl sm:text-3xl font-black tracking-tight text-slate-900">
@@ -753,7 +754,7 @@ export default function ComprasClient({
         <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition-all hover:border-emerald-300 hover:shadow-md">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-[11px] font-black uppercase tracking-wider text-emerald-700">
+              <p className="text-xs font-black uppercase tracking-wider text-emerald-700">
                 Pagado a Proveedores
               </p>
               <p className="mt-1.5 text-2xl sm:text-3xl font-black tracking-tight text-slate-900">
@@ -765,7 +766,7 @@ export default function ComprasClient({
             </div>
           </div>
           <div className="mt-3.5 pt-3 border-t border-slate-100 space-y-1.5">
-            <div className="flex items-center justify-between text-[11px] font-bold">
+            <div className="flex items-center justify-between text-xs font-bold">
               <span className="text-slate-500">Cartera cubierta</span>
               <span className="text-emerald-700">{resumenCompras.pctPagado}% al día</span>
             </div>
@@ -782,12 +783,12 @@ export default function ComprasClient({
         <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition-all hover:border-teal-300 hover:shadow-md">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-[11px] font-black uppercase tracking-wider text-slate-400">
+              <p className="text-xs font-black uppercase tracking-wider text-slate-500">
                 Recepción Técnica INVIMA
               </p>
               <p className="mt-1.5 text-2xl sm:text-3xl font-black tracking-tight text-slate-900">
                 {resumenCompras.pctConformes}%{' '}
-                <span className="text-sm font-bold text-slate-400">conforme</span>
+                <span className="text-sm font-bold text-slate-500">conforme</span>
               </p>
             </div>
             <div className="rounded-2xl bg-teal-50 p-3 text-teal-600 border border-teal-200/80">
@@ -818,7 +819,7 @@ export default function ComprasClient({
             <button
               type="button"
               onClick={() => setSearchTerm('')}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-500 hover:bg-slate-200/70 hover:text-slate-700"
               aria-label="Limpiar búsqueda"
             >
               <X className="h-3.5 w-3.5" />
@@ -863,7 +864,7 @@ export default function ComprasClient({
         {filteredData.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">
-              <thead className="bg-slate-50/80 border-b border-slate-200/80 text-[11px] font-black uppercase tracking-wider text-slate-400">
+              <thead className="bg-slate-50/80 border-b border-slate-200/80 text-xs font-black uppercase tracking-wider text-slate-500">
                 <tr>
                   <th className="px-6 py-4">Fecha</th>
                   <th className="px-6 py-4">Factura & Acta</th>
@@ -901,7 +902,7 @@ export default function ComprasClient({
                               })
                             : '-'}
                         </p>
-                        <p className="text-[11px] text-slate-400 font-medium">
+                        <p className="text-xs text-slate-500 font-medium">
                           {compra.created_at
                             ? new Date(compra.created_at).toLocaleTimeString('es-CO', {
                                 hour: '2-digit',
@@ -917,7 +918,7 @@ export default function ComprasClient({
                             #{compra.numero_factura}
                           </span>
                           <span
-                            className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-black uppercase ${
+                            className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-black uppercase ${
                               esObservacion
                                 ? 'bg-amber-50 text-amber-700 border-amber-200'
                                 : 'bg-emerald-50 text-emerald-700 border-emerald-200'
@@ -938,7 +939,7 @@ export default function ComprasClient({
                               {provNombre}
                             </p>
                             {compra.proveedores?.documento_nit && (
-                              <p className="text-[11px] text-slate-400 font-medium">
+                              <p className="text-xs text-slate-500 font-medium">
                                 NIT: {compra.proveedores.documento_nit}
                               </p>
                             )}
@@ -951,7 +952,7 @@ export default function ComprasClient({
                           {detallesCompra.length} ref. • {totalCajas} caja(s)
                         </p>
                         {primerProducto && (
-                          <p className="text-[11px] text-slate-400 truncate max-w-[220px]">
+                          <p className="text-xs text-slate-500 truncate max-w-[220px]">
                             {primerProducto}
                             {detallesCompra.length > 1
                               ? ` +${detallesCompra.length - 1} más`
@@ -968,7 +969,7 @@ export default function ComprasClient({
 
                       <td className="px-6 py-4 whitespace-nowrap">
                         <span
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-black border ${
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-black border ${
                             compra.estado_pago === 'pagado'
                               ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                               : compra.estado_pago === 'credito'
@@ -1152,7 +1153,7 @@ export default function ComprasClient({
                     <button
                       type="button"
                       onClick={() => setShowQuickProveedor((prev) => !prev)}
-                      className="text-[11px] font-black text-emerald-700 hover:underline cursor-pointer"
+                      className="text-xs font-black text-emerald-700 hover:underline cursor-pointer"
                     >
                       {showQuickProveedor ? 'Cancelar' : '+ Crear rápido'}
                     </button>
@@ -1351,7 +1352,7 @@ export default function ComprasClient({
                             <p className="text-xs font-black text-slate-900 truncate">
                               {prod.nombre}
                             </p>
-                            <p className="text-[11px] text-slate-400">
+                            <p className="text-xs text-slate-500">
                               Cód: {prod.codigo} • Stock actual: {info?.cajas ?? 0} cajas
                             </p>
                           </div>
@@ -1368,7 +1369,7 @@ export default function ComprasClient({
               {/* Tabla editable de renglones de compra */}
               <div className="rounded-2xl border border-slate-200 overflow-x-auto">
                 <table className="w-full text-sm min-w-[780px]">
-                  <thead className="bg-slate-50 text-slate-500 text-[11px] font-black uppercase tracking-wider border-b border-slate-200">
+                  <thead className="bg-slate-50 text-slate-500 text-xs font-black uppercase tracking-wider border-b border-slate-200">
                     <tr>
                       <th className="px-3 py-2.5 text-left">Medicamento / Producto</th>
                       <th className="px-3 py-2.5 text-left w-24">Cajas</th>
@@ -1403,7 +1404,7 @@ export default function ComprasClient({
                               </SelectContent>
                             </Select>
                             {prodSelected && (
-                              <span className="text-[10px] font-semibold text-slate-400 pl-1">
+                              <span className="text-xs font-semibold text-slate-500 pl-1">
                                 Cód: {prodSelected.codigo}
                               </span>
                             )}
@@ -1424,19 +1425,14 @@ export default function ComprasClient({
                             />
                           </td>
                           <td className="px-3 py-2.5">
-                            <Input
-                              type="number"
-                              step="0.01"
-                              min="0"
+                            <CampoPesos
+                              decimales
                               placeholder="0"
-                              className="h-9 rounded-xl font-bold"
-                              value={det.costo_unitario || ''}
-                              onChange={(e) =>
-                                handleDetalleChange(
-                                  index,
-                                  'costo_unitario',
-                                  parseFloat(e.target.value) || 0
-                                )
+                              aria-label="Costo unitario"
+                              className={cn(clasesInput, 'h-9 rounded-xl font-bold')}
+                              valor={det.costo_unitario || ''}
+                              alCambiar={(v) =>
+                                handleDetalleChange(index, 'costo_unitario', v ?? 0)
                               }
                             />
                           </td>
@@ -1468,7 +1464,7 @@ export default function ComprasClient({
                             <button
                               type="button"
                               onClick={() => handleRemoveDetalle(index)}
-                              className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition-colors cursor-pointer"
+                              className="rounded-lg p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600 transition-colors cursor-pointer"
                               title="Quitar fila"
                             >
                               <Trash2 className="w-4 h-4" />
@@ -1479,7 +1475,7 @@ export default function ComprasClient({
                     })}
                     {detalles.length === 0 && (
                       <tr>
-                        <td colSpan={7} className="px-4 py-8 text-center text-xs text-slate-400">
+                        <td colSpan={7} className="px-4 py-8 text-center text-xs text-slate-500">
                           Usa el buscador verde de arriba o haz clic en &ldquo;Agregar Fila Manual&rdquo;.
                         </td>
                       </tr>
@@ -1504,14 +1500,14 @@ export default function ComprasClient({
                   </strong>
                 </div>
                 <div className="h-7 w-px bg-slate-700 hidden sm:block" />
-                <div className="hidden sm:block text-[11px] text-slate-300 max-w-xs">
+                <div className="hidden sm:block text-xs text-slate-300 max-w-xs">
                   Los lotes anteriores se conservan intactos con salida automática FEFO.
                 </div>
               </div>
 
               <div className="flex items-center justify-between sm:justify-end gap-4">
                 <div className="text-right">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-emerald-300 block">
+                  <span className="text-xs font-black uppercase tracking-wider text-emerald-300 block">
                     Total Factura
                   </span>
                   <span className="text-2xl font-black text-white">
@@ -1579,7 +1575,7 @@ export default function ComprasClient({
             <div className="space-y-4 mt-2">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-200/80 text-sm">
                 <div>
-                  <p className="text-[11px] font-black text-slate-400 uppercase">Proveedor</p>
+                  <p className="text-xs font-black text-slate-500 uppercase">Proveedor</p>
                   <p className="font-bold text-slate-900">
                     {selectedCompra.proveedores?.nombre || 'N/A'}
                   </p>
@@ -1590,7 +1586,7 @@ export default function ComprasClient({
                   )}
                 </div>
                 <div>
-                  <p className="text-[11px] font-black text-slate-400 uppercase">Fecha de Ingreso</p>
+                  <p className="text-xs font-black text-slate-500 uppercase">Fecha de Ingreso</p>
                   <p className="font-bold text-slate-900 flex items-center gap-1.5">
                     <Calendar className="h-3.5 w-3.5 text-slate-400" />
                     {selectedCompra.created_at
@@ -1599,14 +1595,14 @@ export default function ComprasClient({
                   </p>
                 </div>
                 <div>
-                  <p className="text-[11px] font-black text-slate-400 uppercase">Estado Financiero</p>
+                  <p className="text-xs font-black text-slate-500 uppercase">Estado Financiero</p>
                   <p className="font-bold text-slate-900 capitalize">
                     {selectedCompra.estado_pago}{' '}
                     {selectedCompra.metodo_pago ? `• ${selectedCompra.metodo_pago}` : ''}
                   </p>
                 </div>
                 <div>
-                  <p className="text-[11px] font-black text-slate-400 uppercase">Recepción Técnica</p>
+                  <p className="text-xs font-black text-slate-500 uppercase">Recepción Técnica</p>
                   <p className="font-bold text-slate-900 flex items-center gap-1.5">
                     {selectedCompra.estado_recepcion === 'observacion' ? (
                       <AlertTriangle className="h-3.5 w-3.5 text-amber-600" />
@@ -1633,7 +1629,7 @@ export default function ComprasClient({
 
               <div className="rounded-2xl border border-slate-200 overflow-x-auto">
                 <table className="w-full text-sm text-left">
-                  <thead className="bg-slate-50 text-[11px] font-black text-slate-500 uppercase border-b border-slate-200">
+                  <thead className="bg-slate-50 text-xs font-black text-slate-500 uppercase border-b border-slate-200">
                     <tr>
                       <th className="px-4 py-2.5">Medicamento</th>
                       <th className="px-4 py-2.5">Lote</th>
@@ -1651,7 +1647,7 @@ export default function ComprasClient({
                           <td className="px-4 py-2.5 font-bold text-slate-900">
                             {det.productos?.nombre || 'Producto'}
                             {det.productos?.codigo && (
-                              <span className="ml-2 text-xs font-normal text-slate-400">
+                              <span className="ml-2 text-xs font-normal text-slate-500">
                                 ({det.productos.codigo})
                               </span>
                             )}
@@ -1677,7 +1673,7 @@ export default function ComprasClient({
                       ))
                     ) : (
                       <tr>
-                        <td colSpan={6} className="px-4 py-6 text-center text-slate-400">
+                        <td colSpan={6} className="px-4 py-6 text-center text-slate-500">
                           Sin detalles registrados para esta compra.
                         </td>
                       </tr>

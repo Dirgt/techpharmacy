@@ -7,7 +7,7 @@ import { Database } from '@/lib/supabase/database.types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { toast } from 'sonner'
+import { toast } from '@/lib/toast'
 import {
   Building2,
   Calendar,
@@ -306,11 +306,11 @@ export default function ProveedoresClient({
         <div className="relative z-10 flex flex-col xl:flex-row xl:items-center justify-between gap-5">
           <div className="space-y-2.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 px-3 py-1 text-[11px] font-bold text-emerald-200">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 px-3 py-1 text-xs font-bold text-emerald-200">
                 <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
                 Directorio Comercial & Aliados
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-white/15 px-3 py-1 text-[11px] font-semibold text-slate-200">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-white/15 px-3 py-1 text-xs font-semibold text-slate-200">
                 <Truck className="h-3 w-3 text-teal-300" />
                 {kpis.totalProveedores} distribuidor(es) activos
               </span>
@@ -366,7 +366,7 @@ export default function ProveedoresClient({
         <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition-all hover:border-emerald-300 hover:shadow-md">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-[11px] font-black uppercase tracking-wider text-slate-400">
+              <p className="text-xs font-black uppercase tracking-wider text-slate-500">
                 Red de Proveedores
               </p>
               <p className="mt-1.5 text-2xl sm:text-3xl font-black tracking-tight text-slate-900">
@@ -397,7 +397,7 @@ export default function ProveedoresClient({
         >
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-[11px] font-black uppercase tracking-wider text-amber-700">
+              <p className="text-xs font-black uppercase tracking-wider text-amber-700">
                 Saldo por Pagar
               </p>
               <p className="mt-1.5 text-2xl sm:text-3xl font-black tracking-tight text-slate-900">
@@ -422,7 +422,7 @@ export default function ProveedoresClient({
         <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition-all hover:border-teal-300 hover:shadow-md">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-[11px] font-black uppercase tracking-wider text-slate-400">
+              <p className="text-xs font-black uppercase tracking-wider text-slate-500">
                 Compras Históricas
               </p>
               <p className="mt-1.5 text-2xl sm:text-3xl font-black tracking-tight text-slate-900">
@@ -443,12 +443,12 @@ export default function ProveedoresClient({
         <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition-all hover:border-sky-300 hover:shadow-md">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-[11px] font-black uppercase tracking-wider text-slate-400">
+              <p className="text-xs font-black uppercase tracking-wider text-slate-500">
                 Plazo Promedio Crédito
               </p>
               <p className="mt-1.5 text-2xl sm:text-3xl font-black tracking-tight text-slate-900">
                 {kpis.promedioCredito}{' '}
-                <span className="text-sm font-bold text-slate-400">días</span>
+                <span className="text-sm font-bold text-slate-500">días</span>
               </p>
             </div>
             <div className="rounded-2xl bg-sky-50 p-3 text-sky-600 border border-sky-100">
@@ -477,7 +477,7 @@ export default function ProveedoresClient({
             <button
               type="button"
               onClick={() => setSearchTerm('')}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-500 hover:bg-slate-200/70 hover:text-slate-700"
               aria-label="Limpiar búsqueda"
             >
               <X className="h-3.5 w-3.5" />
@@ -569,7 +569,7 @@ export default function ProveedoresClient({
         <section className="rounded-3xl border border-slate-200/80 bg-white shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">
-              <thead className="bg-slate-50/80 border-b border-slate-200/80 text-[11px] font-black uppercase tracking-wider text-slate-400">
+              <thead className="bg-slate-50/80 border-b border-slate-200/80 text-xs font-black uppercase tracking-wider text-slate-500">
                 <tr>
                   <th className="px-6 py-4">Proveedor / Razón Social</th>
                   <th className="px-6 py-4">NIT</th>
@@ -606,7 +606,7 @@ export default function ProveedoresClient({
                             <p className="font-black text-slate-900 truncate max-w-[240px]">
                               {proveedor.nombre}
                             </p>
-                            <p className="text-[11px] font-medium text-slate-400">
+                            <p className="text-xs font-medium text-slate-500">
                               {st?.ultimaCompraFecha
                                 ? `Última compra: ${new Date(st.ultimaCompraFecha).toLocaleDateString('es-CO')}`
                                 : 'Sin compras registradas aún'}
@@ -627,7 +627,7 @@ export default function ProveedoresClient({
                             <Copy className="h-3 w-3 text-slate-400" />
                           </button>
                         ) : (
-                          <span className="text-xs text-slate-400">—</span>
+                          <span className="text-xs text-slate-500">—</span>
                         )}
                       </td>
 
@@ -639,12 +639,12 @@ export default function ProveedoresClient({
                               {proveedor.telefono}
                             </p>
                           ) : (
-                            <span className="text-xs text-slate-400">Sin teléfono</span>
+                            <span className="text-xs text-slate-500">Sin teléfono</span>
                           )}
                           {proveedor.email && (
                             <a
                               href={`mailto:${proveedor.email}`}
-                              className="text-[11px] font-medium text-slate-500 hover:text-emerald-700 flex items-center gap-1.5 truncate max-w-[210px]"
+                              className="text-xs font-medium text-slate-500 hover:text-emerald-700 flex items-center gap-1.5 truncate max-w-[210px]"
                             >
                               <Mail className="h-3 w-3 text-slate-400 shrink-0" />
                               <span className="truncate">{proveedor.email}</span>
@@ -655,7 +655,7 @@ export default function ProveedoresClient({
 
                       <td className="px-6 py-4 whitespace-nowrap">
                         <span
-                          className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-black ${
+                          className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-black ${
                             dias > 0
                               ? 'bg-sky-50 text-sky-700 border-sky-200'
                               : 'bg-slate-100 text-slate-600 border-slate-200'
@@ -670,7 +670,7 @@ export default function ProveedoresClient({
                         <p className="text-xs font-black text-slate-900">
                           {formatCurrency(st?.totalComprado || 0)}
                         </p>
-                        <p className="text-[10px] font-bold text-slate-400">
+                        <p className="text-xs font-bold text-slate-500">
                           {st?.facturasCount || 0} fact.
                         </p>
                       </td>
@@ -681,7 +681,7 @@ export default function ProveedoresClient({
                             Debe {formatCurrency(st.saldoPorPagar)}
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-[11px] font-black text-emerald-700">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-xs font-black text-emerald-700">
                             <CheckCircle2 className="h-3 w-3" />
                             Al día
                           </span>
@@ -758,14 +758,14 @@ export default function ProveedoresClient({
                       </div>
                       <div className="min-w-0">
                         <h3 className="font-black text-slate-900 truncate">{proveedor.nombre}</h3>
-                        <p className="text-xs font-semibold text-slate-400">
+                        <p className="text-xs font-semibold text-slate-500">
                           {proveedor.documento_nit ? `NIT: ${proveedor.documento_nit}` : 'Sin NIT registrado'}
                         </p>
                       </div>
                     </div>
 
                     <span
-                      className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[10px] font-black uppercase ${
+                      className={`shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-black uppercase ${
                         dias > 0
                           ? 'bg-sky-50 text-sky-700 border-sky-200'
                           : 'bg-slate-100 text-slate-600 border-slate-200'
@@ -788,7 +788,7 @@ export default function ProveedoresClient({
 
                   <div className="grid grid-cols-2 gap-2 text-xs">
                     <div className="rounded-xl border border-slate-100 p-2.5">
-                      <span className="text-[10px] font-black uppercase text-slate-400 block">
+                      <span className="text-xs font-black uppercase text-slate-500 block">
                         Total Comprado
                       </span>
                       <span className="font-black text-slate-900">
@@ -802,7 +802,7 @@ export default function ProveedoresClient({
                           : 'border-emerald-100 bg-emerald-50/40'
                       }`}
                     >
-                      <span className="text-[10px] font-black uppercase text-slate-400 block">
+                      <span className="text-xs font-black uppercase text-slate-500 block">
                         Saldo Pendiente
                       </span>
                       <span
@@ -830,7 +830,7 @@ export default function ProveedoresClient({
                       Pedir por WhatsApp
                     </a>
                   ) : (
-                    <span className="text-[11px] text-slate-400 font-medium">Sin WhatsApp</span>
+                    <span className="text-xs text-slate-500 font-medium">Sin WhatsApp</span>
                   )}
 
                   <div className="flex items-center gap-1">
@@ -885,7 +885,7 @@ export default function ProveedoresClient({
 
           <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-3.5 bg-white rounded-b-3xl">
             <div className="space-y-1">
-              <Label className="text-[11px] font-black uppercase tracking-wider text-slate-600">
+              <Label className="text-xs font-black uppercase tracking-wider text-slate-600">
                 Nombre / Razón Social *
               </Label>
               <div className="relative">
@@ -902,7 +902,7 @@ export default function ProveedoresClient({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div className="space-y-1">
-                <Label className="text-[11px] font-black uppercase tracking-wider text-slate-600">
+                <Label className="text-xs font-black uppercase tracking-wider text-slate-600">
                   NIT / Documento
                 </Label>
                 <div className="relative">
@@ -917,7 +917,7 @@ export default function ProveedoresClient({
               </div>
 
               <div className="space-y-1">
-                <Label className="text-[11px] font-black uppercase tracking-wider text-slate-600">
+                <Label className="text-xs font-black uppercase tracking-wider text-slate-600">
                   Teléfono / WhatsApp
                 </Label>
                 <div className="relative">
@@ -933,7 +933,7 @@ export default function ProveedoresClient({
             </div>
 
             <div className="space-y-1">
-              <Label className="text-[11px] font-black uppercase tracking-wider text-slate-600">
+              <Label className="text-xs font-black uppercase tracking-wider text-slate-600">
                 Correo Electrónico Comercial
               </Label>
               <div className="relative">
@@ -950,7 +950,7 @@ export default function ProveedoresClient({
 
             <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <Label className="text-[11px] font-black uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+                <Label className="text-xs font-black uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
                   <Calendar className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
                   Plazo de Crédito (Días)
                 </Label>
@@ -960,7 +960,7 @@ export default function ProveedoresClient({
                       key={preset}
                       type="button"
                       onClick={() => setFormData({ ...formData, dias_credito: preset })}
-                      className={`px-2.5 py-0.5 rounded-lg text-[11px] font-black border transition-colors cursor-pointer ${
+                      className={`px-2.5 py-0.5 rounded-lg text-xs font-black border transition-colors cursor-pointer ${
                         formData.dias_credito === preset
                           ? 'bg-emerald-600 text-white border-emerald-600'
                           : 'bg-white text-slate-600 border-slate-200 hover:bg-emerald-50'
@@ -1039,7 +1039,7 @@ export default function ProveedoresClient({
             <div className="space-y-4 mt-2">
               <div className="grid grid-cols-3 gap-3">
                 <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5">
-                  <span className="text-[10px] font-black uppercase text-slate-400 block">
+                  <span className="text-xs font-black uppercase text-slate-500 block">
                     Facturas Recibidas
                   </span>
                   <span className="text-xl font-black text-slate-900">
@@ -1047,7 +1047,7 @@ export default function ProveedoresClient({
                   </span>
                 </div>
                 <div className="rounded-2xl bg-emerald-50/70 border border-emerald-200/80 p-3.5">
-                  <span className="text-[10px] font-black uppercase text-emerald-700 block">
+                  <span className="text-xs font-black uppercase text-emerald-700 block">
                     Total Comprado
                   </span>
                   <span className="text-xl font-black text-slate-900">
@@ -1055,7 +1055,7 @@ export default function ProveedoresClient({
                   </span>
                 </div>
                 <div className="rounded-2xl bg-amber-50/70 border border-amber-200/80 p-3.5">
-                  <span className="text-[10px] font-black uppercase text-amber-800 block">
+                  <span className="text-xs font-black uppercase text-amber-800 block">
                     Por Pagar
                   </span>
                   <span className="text-xl font-black text-amber-800">
@@ -1066,7 +1066,7 @@ export default function ProveedoresClient({
 
               <div className="rounded-2xl border border-slate-200 overflow-hidden">
                 <table className="w-full text-sm text-left">
-                  <thead className="bg-slate-50 text-[11px] font-black uppercase text-slate-400 border-b border-slate-200">
+                  <thead className="bg-slate-50 text-xs font-black uppercase text-slate-500 border-b border-slate-200">
                     <tr>
                       <th className="px-4 py-2.5">Fecha</th>
                       <th className="px-4 py-2.5">Factura</th>
@@ -1088,7 +1088,7 @@ export default function ProveedoresClient({
                           </td>
                           <td className="px-4 py-2.5">
                             <span
-                              className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${
+                              className={`inline-flex px-2 py-0.5 rounded-full text-xs font-black uppercase ${
                                 fac.estado_pago === 'pagado'
                                   ? 'bg-emerald-100 text-emerald-700'
                                   : 'bg-amber-100 text-amber-800'
@@ -1104,7 +1104,7 @@ export default function ProveedoresClient({
                       ))
                     ) : (
                       <tr>
-                        <td colSpan={4} className="px-4 py-8 text-center text-xs text-slate-400">
+                        <td colSpan={4} className="px-4 py-8 text-center text-xs text-slate-500">
                           Aún no has registrado facturas de compra con este proveedor.
                         </td>
                       </tr>

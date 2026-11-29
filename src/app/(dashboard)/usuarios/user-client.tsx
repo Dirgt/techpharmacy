@@ -32,7 +32,7 @@ import {
   UserCheck
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
-import { toast } from 'sonner'
+import { toast } from '@/lib/toast'
 import { createTestUser, updateUser, resetAdminUserPassword } from '@/app/actions/usuarios'
 import { UserTable } from './user-table'
 import { useRouter } from 'next/navigation'
@@ -193,13 +193,13 @@ export function UserClient({ initialUsers }: UserClientProps) {
                       <SelectItem value="admin" className="focus:bg-indigo-50 focus:text-indigo-900 py-3 px-4 font-bold rounded-xl cursor-pointer">
                         <div className="flex flex-col">
                           <span>Administrador</span>
-                          <span className="text-[10px] font-medium text-slate-400">Acceso total al sistema</span>
+                          <span className="text-xs font-medium text-slate-500">Acceso total al sistema</span>
                         </div>
                       </SelectItem>
                       <SelectItem value="vendedor" className="focus:bg-indigo-50 focus:text-indigo-900 py-3 px-4 font-bold rounded-xl cursor-pointer">
                         <div className="flex flex-col">
                           <span>Vendedor / Farmacéutico</span>
-                          <span className="text-[10px] font-medium text-slate-400">Ventas, turnos e inventario</span>
+                          <span className="text-xs font-medium text-slate-500">Ventas, turnos e inventario</span>
                         </div>
                       </SelectItem>
                     </SelectContent>
@@ -236,7 +236,7 @@ export function UserClient({ initialUsers }: UserClientProps) {
                         <div className={`h-full flex-1 transition-all duration-500 ${strength >= 75 ? getStrengthColor(strength) : 'bg-transparent'}`} />
                         <div className={`h-full flex-1 transition-all duration-500 ${strength >= 100 ? getStrengthColor(strength) : 'bg-transparent'}`} />
                       </div>
-                      <p className="text-[10px] text-slate-400 uppercase tracking-widest font-black text-right">
+                      <p className="text-xs text-slate-500 uppercase tracking-widest font-black text-right">
                         Seguridad: <span className={strength > 50 ? 'text-emerald-500' : 'text-amber-500'}>{strength <= 50 ? 'Baja' : strength <= 75 ? 'Media' : 'Alta (Recomendada)'}</span>
                       </p>
                     </div>

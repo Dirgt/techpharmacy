@@ -31,8 +31,10 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from '@/components/ui/dialog'
 import { createTurno, deleteTurno, updateTurno, clonePreviousMonth } from '@/app/actions/cronograma'
-import { toast } from 'sonner'
+import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
+import { descargarCsv } from '@/lib/csv'
+import { formatDateOnlyEsCO } from '@/lib/date/bogota'
 import { ConfirmarDialogo, type ConfirmacionPendiente } from '@/components/ui/confirmar-dialogo'
 
 interface CronogramaClientProps {
@@ -145,27 +147,18 @@ export function CronogramaClient({ initialTurnos, usuarios }: CronogramaClientPr
     }
   }
 
-  // Exportar a CSV
+  // Exportar para Excel (punto y coma y tildes correctas, ver src/lib/csv.ts)
   const handleExportCSV = () => {
-    const headers = ['Fecha', 'Dia', 'Empleado', 'Turno', 'Horas']
-    const rows = monthTurnos.map(t => [
-      t.fecha,
+    const encabezado = ['Fecha', 'Día', 'Empleado', 'Turno', 'Horas']
+    const filas = monthTurnos.map(t => [
+      formatDateOnlyEsCO(t.fecha),
       getDayName(t.fecha),
       t.profiles.full_name,
       t.turno,
-      t.turno === 'Turno Largo' ? '12' : '8'
+      t.turno === 'Turno Largo' ? 12 : 8
     ])
-
-    const csvContent = [headers, ...rows].map(e => e.join(",")).join("\n")
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement("a")
-    link.setAttribute("href", url)
-    link.setAttribute("download", `cronograma_${formatMonth(currentMonth).replace(' ', '_')}.csv`)
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-    toast.success('Excel/CSV exportado con éxito')
+    descargarCsv(`cronograma_${formatMonth(currentMonth).replace(' ', '_')}.csv`, [encabezado, ...filas])
+    toast.success('Archivo para Excel descargado')
   }
 
   // Clonar mes
@@ -291,7 +284,7 @@ export function CronogramaClient({ initialTurnos, usuarios }: CronogramaClientPr
           <tbody>
             {monthTurnos.map((t) => (
               <tr key={t.id}>
-                <td className="font-bold">{new Date(t.fecha + 'T00:00:00').toLocaleDateString()}</td>
+                <td className="font-bold">{new Date(t.fecha + 'T00:00:00').toLocaleDateString('es-CO')}</td>
                 <td className="capitalize">{getDayName(t.fecha)}</td>
                 <td className="font-black uppercase">{t.profiles.full_name}</td>
                 <td className="text-xs">{t.turno}</td>
@@ -323,7 +316,7 @@ export function CronogramaClient({ initialTurnos, usuarios }: CronogramaClientPr
             </div>
             <div>
               <h1 className="text-4xl font-black text-slate-900 tracking-tight leading-none">Cronograma Central</h1>
-              <p className="text-slate-400 font-bold mt-2 uppercase tracking-widest text-xs">Gestión Operativa de Personal</p>
+              <p className="text-slate-500 font-bold mt-2 uppercase tracking-widest text-xs">Gestión Operativa de Personal</p>
             </div>
           </div>
         </div>
@@ -342,7 +335,7 @@ export function CronogramaClient({ initialTurnos, usuarios }: CronogramaClientPr
             variant="outline"
             className="rounded-2xl py-6 px-6 font-bold border-slate-200 hover:bg-slate-50 transition-all gap-2"
           >
-            <Download className="h-5 w-5 text-slate-500" /> Exportar CSV
+            <Download className="h-5 w-5 text-slate-500" /> Descargar para Excel
           </Button>
           <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
             <DialogTrigger asChild>
@@ -474,7 +467,7 @@ export function CronogramaClient({ initialTurnos, usuarios }: CronogramaClientPr
             <CardContent className="p-0">
               <div className="grid grid-cols-7 bg-slate-50/30 border-b border-slate-100">
                 {['Lun', 'Mar', 'Mie', 'Jue', 'Vie', 'Sab', 'Dom'].map(d => (
-                  <div key={d} className="py-6 text-center text-[10px] font-black text-slate-400 uppercase tracking-[0.4em]">
+                  <div key={d} className="py-6 text-center text-xs font-black text-slate-500 uppercase tracking-[0.4em]">
                     {d}
                   </div>
                 ))}
@@ -503,14 +496,14 @@ export function CronogramaClient({ initialTurnos, usuarios }: CronogramaClientPr
                       <div className="flex justify-between items-center mb-4">
                         <span className={cn(
                           "text-2xl font-black transition-colors",
-                          isToday ? "text-emerald-600" : "text-slate-400 group-hover:text-slate-700"
+                          isToday ? "text-emerald-600" : "text-slate-500 group-hover:text-slate-700"
                         )}>
                           {day.getDate()}
                         </span>
                         {isCritical && !activeFilter && (
                           <div className="group/alert relative">
                             <AlertTriangle className="h-5 w-5 text-amber-500 fill-amber-100 animate-pulse" />
-                            <div className="absolute bottom-full right-0 mb-2 w-48 bg-slate-900 text-white text-[10px] p-3 rounded-xl opacity-0 group-hover/alert:opacity-100 transition-opacity z-50 font-bold shadow-2xl">
+                            <div className="absolute bottom-full right-0 mb-2 w-48 bg-slate-900 text-white text-xs p-3 rounded-xl opacity-0 group-hover/alert:opacity-100 transition-opacity z-50 font-bold shadow-2xl">
                               ⚠️ Falta cobertura en {!hasApertura ? 'APERTURA' : 'CIERRE'}.
                             </div>
                           </div>
@@ -526,9 +519,9 @@ export function CronogramaClient({ initialTurnos, usuarios }: CronogramaClientPr
                               getTurnoStyles(turno.turno)
                             )}
                           >
-                            <span className="text-[10px] font-black uppercase truncate tracking-tight">{turno.profiles.full_name}</span>
+                            <span className="text-xs font-black uppercase truncate tracking-tight">{turno.profiles.full_name}</span>
                             <div className="flex items-center justify-between mt-2">
-                              <span className="text-[9px] font-black opacity-60 uppercase">{turno.turno}</span>
+                              <span className="text-xs font-black opacity-60 uppercase">{turno.turno}</span>
                               <CheckCircle2 className="h-3 w-3 opacity-0 group-hover/item:opacity-100 transition-opacity" />
                             </div>
                           </div>
@@ -568,12 +561,12 @@ export function CronogramaClient({ initialTurnos, usuarios }: CronogramaClientPr
                     </div>
                     <div className="flex flex-col">
                       <p className="font-black text-slate-900 text-base">{t.profiles.full_name}</p>
-                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">{t.turno}</p>
+                      <p className="text-xs font-bold text-slate-500 uppercase tracking-widest mt-1">{t.turno}</p>
                     </div>
                   </div>
                 ))}
               {initialTurnos.filter(t => isSameDay(new Date(t.fecha + 'T00:00:00'), new Date())).length === 0 && (
-                <p className="text-sm font-bold text-slate-400 text-center italic py-4">No hay turnos hoy.</p>
+                <p className="text-sm font-bold text-slate-500 text-center italic py-4">No hay turnos hoy.</p>
               )}
             </div>
           </Card>
@@ -601,7 +594,7 @@ export function CronogramaClient({ initialTurnos, usuarios }: CronogramaClientPr
                     />
                   </div>
                   <div className="flex justify-between items-center">
-                    <p className="text-[10px] font-bold opacity-60 uppercase tracking-widest">{s.count} turnos</p>
+                    <p className="text-xs font-bold opacity-60 uppercase tracking-widest">{s.count} turnos</p>
                     {s.hours >= 160 && <CheckCircle2 className="h-4 w-4 text-emerald-300" />}
                   </div>
                 </div>
@@ -635,7 +628,7 @@ export function CronogramaClient({ initialTurnos, usuarios }: CronogramaClientPr
                 </div>
                 <div className="relative z-10">
                   <div className="flex items-center justify-between mb-8">
-                    <DialogTitle className="text-[10px] font-black uppercase tracking-[0.4em] opacity-80">
+                    <DialogTitle className="text-xs font-black uppercase tracking-[0.4em] opacity-80">
                       Asignación Técnica
                     </DialogTitle>
                     <Button
@@ -671,24 +664,24 @@ export function CronogramaClient({ initialTurnos, usuarios }: CronogramaClientPr
                   <>
                     <div className="grid grid-cols-2 gap-12">
                       <div className="space-y-4">
-                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Horario Definido</p>
+                        <p className="text-xs font-black text-slate-500 uppercase tracking-widest">Horario Definido</p>
                         <div className="flex items-center gap-4">
                           <div className="bg-slate-50 p-4 rounded-2xl shadow-inner">
                             <Clock className="h-7 w-7 text-slate-600" />
                           </div>
                           <span className="text-2xl font-black text-slate-900">{selectedTurno.turno}</span>
                         </div>
-                        <p className="text-sm font-bold text-slate-400 ml-16">{SHIFT_TIMES[selectedTurno.turno]}</p>
+                        <p className="text-sm font-bold text-slate-500 ml-16">{SHIFT_TIMES[selectedTurno.turno]}</p>
                       </div>
                       <div className="space-y-4">
-                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Fecha Programada</p>
+                        <p className="text-xs font-black text-slate-500 uppercase tracking-widest">Fecha Programada</p>
                         <div className="flex items-center gap-4">
                           <div className="bg-slate-50 p-4 rounded-2xl shadow-inner">
                             <CalendarIcon className="h-7 w-7 text-slate-600" />
                           </div>
                           <span className="text-2xl font-black text-slate-900">{selectedTurno.fecha}</span>
                         </div>
-                        <p className="text-sm font-bold text-slate-400 ml-16 capitalize">{getDayName(selectedTurno.fecha)}</p>
+                        <p className="text-sm font-bold text-slate-500 ml-16 capitalize">{getDayName(selectedTurno.fecha)}</p>
                       </div>
                     </div>
 
@@ -697,9 +690,9 @@ export function CronogramaClient({ initialTurnos, usuarios }: CronogramaClientPr
                         <History className="h-8 w-8 text-slate-300" />
                       </div>
                       <div>
-                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Trazabilidad de Auditoría</p>
+                        <p className="text-xs font-black text-slate-500 uppercase tracking-widest">Trazabilidad de Auditoría</p>
                         <p className="text-slate-600 font-bold text-sm mt-1 leading-relaxed">
-                          Registro consolidado el {new Date(selectedTurno.created_at).toLocaleDateString()} a las {new Date(selectedTurno.created_at).toLocaleTimeString()}.
+                          Registro consolidado el {new Date(selectedTurno.created_at).toLocaleDateString('es-CO')} a las {new Date(selectedTurno.created_at).toLocaleTimeString('es-CO')}.
                         </p>
                       </div>
                     </div>
@@ -766,7 +759,7 @@ export function CronogramaClient({ initialTurnos, usuarios }: CronogramaClientPr
                     </div>
 
                     <div className="flex gap-6 pt-6">
-                      <Button type="button" variant="ghost" className="flex-1 rounded-[1.75rem] py-8 font-black text-slate-400 hover:bg-slate-50 text-base" onClick={() => setIsEditing(false)}>
+                      <Button type="button" variant="ghost" className="flex-1 rounded-[1.75rem] py-8 font-black text-slate-500 hover:bg-slate-50 text-base" onClick={() => setIsEditing(false)}>
                         Cancelar
                       </Button>
                       <Button type="submit" className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-[1.75rem] py-8 font-black shadow-2xl shadow-emerald-600/30 text-base" disabled={loading}>

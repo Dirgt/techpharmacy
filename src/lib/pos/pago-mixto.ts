@@ -76,8 +76,8 @@ export function validateAndNormalizePago(input: ValidatePagoInput): ValidatePago
       ok: false,
       error:
         diff > 0
-          ? `Faltan $${Math.round(diff).toLocaleString()} para completar el pago mixto`
-          : `El pago mixto excede el total por $${Math.round(Math.abs(diff)).toLocaleString()}`,
+          ? `Faltan $${Math.round(diff).toLocaleString('es-CO')} para completar el pago mixto`
+          : `El pago mixto excede el total por $${Math.round(Math.abs(diff)).toLocaleString('es-CO')}`,
       diff,
     }
   }

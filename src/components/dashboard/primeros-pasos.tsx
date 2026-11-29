@@ -66,7 +66,7 @@ export function PrimerosPasos({
           type="button"
           onClick={cerrar}
           aria-label="Ocultar primeros pasos"
-          className="rounded-lg p-1.5 text-slate-400 hover:bg-white hover:text-slate-600"
+          className="rounded-lg p-1.5 text-slate-500 hover:bg-white hover:text-slate-600"
         >
           <X className="h-5 w-5" />
         </button>

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { Truck } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '@/lib/toast'
 import { createClient } from '@/lib/supabase/client'
 import { mensajeErrorBD } from '@/lib/errors'
 import { formatCurrency } from '@/lib/utils'
@@ -134,7 +134,7 @@ export function DevolucionProveedorForm({
         }
         className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm font-black text-slate-900 outline-none focus:border-indigo-500"
       />
-      <span className="text-xs font-semibold text-slate-400">En el lote: {max}</span>
+      <span className="text-xs font-semibold text-slate-500">En el lote: {max}</span>
     </label>
   )
 

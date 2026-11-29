@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { CheckCircle2, Printer, Settings2, Snowflake, Thermometer } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '@/lib/toast'
 import { createClient } from '@/lib/supabase/client'
 import { mensajeErrorBD } from '@/lib/errors'
 import { getBogotaDateString, getBogotaMonthString } from '@/lib/date/bogota'
@@ -366,7 +366,7 @@ export function CalidadClient({
         </div>
 
         {cargando ? (
-          <p className="p-6 text-sm font-bold text-slate-400 animate-pulse">Cargando planilla...</p>
+          <p className="p-6 text-sm font-bold text-slate-500 animate-pulse">Cargando planilla...</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left print:text-xs">
@@ -394,7 +394,7 @@ export function CalidadClient({
                 ))}
                 {dias.length === 0 && (
                   <tr>
-                    <td colSpan={8} className="px-3 py-8 text-center font-bold text-slate-400">
+                    <td colSpan={8} className="px-3 py-8 text-center font-bold text-slate-500">
                       Este mes aún no empieza.
                     </td>
                   </tr>
@@ -433,7 +433,7 @@ function FilaPlanilla({
     const r = porClave.get(claveLectura(fecha, jornada, area))
     if (!r) {
       const vencida = fecha < hoy
-      return <span className={vencida ? 'font-black text-amber-600' : 'text-slate-300'}>—</span>
+      return <span className={vencida ? 'font-black text-amber-600' : 'text-slate-500'}>—</span>
     }
     const e = evaluarLectura({ area, temperatura: r.temperatura, humedad: r.humedad }, config)
     return (

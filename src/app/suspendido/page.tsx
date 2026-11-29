@@ -3,6 +3,7 @@ import { ShieldAlert, LogOut, CalendarX2 } from 'lucide-react'
 import { getCurrentUserWithProfile } from '@/lib/auth/session'
 import { isTenantSuspended } from '@/lib/tenant/domain'
 import { logout } from '@/app/actions/auth'
+import { rutaInicio } from '@/lib/auth/ruta-inicio'
 import { Button } from '@/components/ui/button'
 
 export const dynamic = 'force-dynamic'
@@ -21,7 +22,7 @@ export default async function SuspendidoPage() {
   const suspension = isTenantSuspended(drogueria)
 
   if (!suspension.suspended) {
-    redirect('/dashboard')
+    redirect(rutaInicio(session.profile.role))
   }
 
   return (

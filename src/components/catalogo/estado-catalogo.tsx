@@ -27,7 +27,7 @@ export function EstadoCatalogo({ catalogo, className = '' }: { catalogo: Catalog
 
   return (
     <div
-      className={`inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-[11px] font-bold ${
+      className={`inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-bold ${
         error ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-slate-100 bg-white text-slate-500'
       } ${className}`}
       title={listo ? `${items.size.toLocaleString('es-CO')} productos guardados en este equipo` : undefined}
@@ -38,7 +38,7 @@ export function EstadoCatalogo({ catalogo, className = '' }: { catalogo: Catalog
         type="button"
         onClick={() => void catalogo.sincronizar()}
         disabled={sincronizando}
-        className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
+        className="rounded-lg p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
         aria-label="Actualizar catálogo"
         title="Actualizar catálogo"
       >

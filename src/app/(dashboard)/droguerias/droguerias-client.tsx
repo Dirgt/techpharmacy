@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { toast } from 'sonner'
+import { toast } from '@/lib/toast'
 import {
   Building2,
   Globe,
@@ -605,7 +605,7 @@ export function DrogueriasClient({
             className="bg-white rounded-2xl border border-slate-100 p-5 shadow-sm flex flex-col gap-3"
           >
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-black uppercase tracking-wider text-slate-400">
+              <span className="text-xs font-black uppercase tracking-wider text-slate-500">
                 {kpi.label}
               </span>
               <div className={`${kpi.bg} ${kpi.color} p-2 rounded-xl`}>
@@ -613,7 +613,7 @@ export function DrogueriasClient({
               </div>
             </div>
             <p className="text-2xl font-black text-slate-900 tracking-tight truncate">{kpi.val}</p>
-            <span className="text-[11px] font-bold text-slate-400">{kpi.sub}</span>
+            <span className="text-xs font-bold text-slate-500">{kpi.sub}</span>
           </div>
         ))}
       </div>
@@ -683,7 +683,7 @@ export function DrogueriasClient({
                       <div className="flex items-center gap-2 flex-wrap">
                         <h2 className="text-xl font-black text-slate-900 truncate">{d.nombre}</h2>
                         <span
-                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase border ${
+                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-black uppercase border ${
                             d.plan === 'enterprise'
                               ? 'bg-purple-50 text-purple-700 border-purple-200'
                               : d.plan === 'pro'
@@ -694,7 +694,7 @@ export function DrogueriasClient({
                           <Crown className="h-3 w-3" /> {planLabel}
                         </span>
                         <span
-                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase border ${
+                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-black uppercase border ${
                             suspension.suspended
                               ? 'bg-rose-50 text-rose-700 border-rose-200'
                               : d.estado === 'prueba'
@@ -711,12 +711,12 @@ export function DrogueriasClient({
                                 : 'Activo'}
                         </span>
                         {d.cajasAbiertas > 0 && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
                             <Activity className="h-3 w-3" /> Caja Abierta
                           </span>
                         )}
                       </div>
-                      <p className="text-xs font-bold text-slate-400 mt-0.5">
+                      <p className="text-xs font-bold text-slate-500 mt-0.5">
                         Subdominio: <span className="text-slate-600">{d.subdominio}</span>
                         {d.nit ? ` • NIT: ${d.nit}` : ''}
                         {d.fecha_vencimiento ? ` • Vence: ${d.fecha_vencimiento}` : ''}
@@ -860,11 +860,11 @@ export function DrogueriasClient({
                     return (
                       <div>
                         <div className="flex items-center justify-between gap-2 mb-2">
-                          <p className="text-[11px] font-black uppercase tracking-wider text-slate-400">
+                          <p className="text-xs font-black uppercase tracking-wider text-slate-500">
                             Usuarios de la Droguería ({tenantUsers.length})
                           </p>
                           {adminsCount === 0 && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-amber-50 text-amber-700 border border-amber-200">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-black uppercase bg-amber-50 text-amber-700 border border-amber-200">
                               <AlertTriangle className="h-3 w-3" /> Sin admin
                             </span>
                           )}
@@ -891,17 +891,17 @@ export function DrogueriasClient({
                                     {u.full_name || u.username}
                                   </span>
                                   {u.email && (
-                                    <span className="text-slate-500 text-[11px]">
+                                    <span className="text-slate-500 text-xs">
                                       ({u.email})
                                     </span>
                                   )}
                                   <span
-                                    className={`px-1.5 py-0.5 rounded-md text-[10px] font-black tracking-wide ${cfg.pill}`}
+                                    className={`px-1.5 py-0.5 rounded-md text-xs font-black tracking-wide ${cfg.pill}`}
                                   >
                                     {cfg.label}
                                   </span>
                                   {isInactive && (
-                                    <span className="px-1.5 py-0.5 rounded-md text-[10px] font-black tracking-wide bg-red-100 text-red-700">
+                                    <span className="px-1.5 py-0.5 rounded-md text-xs font-black tracking-wide bg-red-100 text-red-700">
                                       INACTIVO
                                     </span>
                                   )}
@@ -939,7 +939,7 @@ export function DrogueriasClient({
                       }`}
                       title={`Usuarios activos ${d.usuariosActivos} de un cupo máximo de ${d.max_usuarios} (${d.usuariosTotal} registrados en total)`}
                     >
-                      <p className="text-[10px] font-bold text-slate-400 uppercase">Cupo Usuarios</p>
+                      <p className="text-xs font-bold text-slate-500 uppercase">Cupo Usuarios</p>
                       <p
                         className={`text-sm font-black ${
                           isQuotaFull ? 'text-amber-700' : 'text-slate-900'
@@ -949,26 +949,26 @@ export function DrogueriasClient({
                       </p>
                     </div>
                     <div className="bg-slate-50/70 rounded-xl p-2.5 text-center">
-                      <p className="text-[10px] font-bold text-slate-400 uppercase">Productos</p>
+                      <p className="text-xs font-bold text-slate-500 uppercase">Productos</p>
                       <p className="text-sm font-black text-slate-900">{d.productosCount}</p>
                     </div>
                     <div className="bg-slate-50/70 rounded-xl p-2.5 text-center">
-                      <p className="text-[10px] font-bold text-slate-400 uppercase">Facturas</p>
+                      <p className="text-xs font-bold text-slate-500 uppercase">Facturas</p>
                       <p className="text-sm font-black text-slate-900">{d.facturasCount}</p>
                     </div>
                     <div className="bg-slate-50/70 rounded-xl p-2.5 text-center">
-                      <p className="text-[10px] font-bold text-slate-400 uppercase">Compras</p>
+                      <p className="text-xs font-bold text-slate-500 uppercase">Compras</p>
                       <p className="text-sm font-black text-slate-900">{d.comprasCount}</p>
                     </div>
                     <div className="bg-emerald-50/70 rounded-xl p-2.5 text-center col-span-2 sm:col-span-1">
-                      <p className="text-[10px] font-bold text-emerald-700 uppercase">Ventas</p>
+                      <p className="text-xs font-bold text-emerald-700 uppercase">Ventas</p>
                       <p className="text-sm font-black text-emerald-700 truncate">
                         {formatCurrency(d.volumenFacturado)}
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex justify-between items-center text-[11px] font-semibold text-slate-400">
+                  <div className="flex justify-between items-center text-xs font-semibold text-slate-500">
                     <span>
                       {d.direccion || d.telefono
                         ? [d.direccion, d.telefono].filter(Boolean).join(' • ')
@@ -977,7 +977,7 @@ export function DrogueriasClient({
                     <span>
                       Última actividad:{' '}
                       {d.ultimaActividad
-                        ? new Date(d.ultimaActividad).toLocaleDateString()
+                        ? new Date(d.ultimaActividad).toLocaleDateString('es-CO')
                         : 'N/A'}
                     </span>
                   </div>
@@ -1017,7 +1017,7 @@ export function DrogueriasClient({
           <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-sm text-left">
-                <thead className="bg-slate-50 border-b border-slate-100 text-[11px] font-black text-slate-400 uppercase tracking-wider">
+                <thead className="bg-slate-50 border-b border-slate-100 text-xs font-black text-slate-500 uppercase tracking-wider">
                   <tr>
                     <th className="px-6 py-4">Usuario</th>
                     <th className="px-6 py-4">Droguería</th>
@@ -1032,14 +1032,14 @@ export function DrogueriasClient({
                     <tr key={u.id} className="hover:bg-slate-50/70 transition-colors">
                       <td className="px-6 py-4">
                         <p className="font-bold text-slate-900">{u.full_name || u.username}</p>
-                        <p className="text-xs text-slate-400">
+                        <p className="text-xs text-slate-500">
                           {u.email || `@${u.username}`} • @{u.username}
                         </p>
                       </td>
                       <td className="px-6 py-4 font-bold text-slate-700">{u.drogueria_nombre}</td>
                       <td className="px-6 py-4">
                         <span
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black uppercase ${u.role === 'superadmin'
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-black uppercase ${u.role === 'superadmin'
                             ? 'bg-indigo-100 text-indigo-700'
                             : u.role === 'admin'
                               ? 'bg-purple-100 text-purple-700'
@@ -1058,7 +1058,7 @@ export function DrogueriasClient({
                       </td>
                       <td className="px-6 py-4">
                         <span
-                          className={`inline-flex px-2.5 py-1 rounded-full text-[10px] font-black uppercase ${u.status === 'activo'
+                          className={`inline-flex px-2.5 py-1 rounded-full text-xs font-black uppercase ${u.status === 'activo'
                             ? 'bg-emerald-100 text-emerald-700'
                             : u.status === 'sin_perfil'
                               ? 'bg-amber-100 text-amber-700'
@@ -1070,7 +1070,7 @@ export function DrogueriasClient({
                       </td>
                       <td className="px-6 py-4 text-xs text-slate-500 font-medium">
                         {u.last_sign_in_at
-                          ? new Date(u.last_sign_in_at).toLocaleString()
+                          ? new Date(u.last_sign_in_at).toLocaleString('es-CO')
                           : 'Nunca'}
                       </td>
                       <td className="px-6 py-4 text-right">
@@ -1088,7 +1088,7 @@ export function DrogueriasClient({
                   ))}
                   {filteredUsuarios.length === 0 && (
                     <tr>
-                      <td colSpan={6} className="px-6 py-12 text-center text-slate-400 font-bold">
+                      <td colSpan={6} className="px-6 py-12 text-center text-slate-500 font-bold">
                         No se encontraron usuarios.
                       </td>
                     </tr>
@@ -1135,7 +1135,7 @@ export function DrogueriasClient({
           <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-sm text-left">
-                <thead className="bg-slate-50 border-b border-slate-100 text-[11px] font-black text-slate-400 uppercase tracking-wider">
+                <thead className="bg-slate-50 border-b border-slate-100 text-xs font-black text-slate-500 uppercase tracking-wider">
                   <tr>
                     <th className="px-6 py-4">Integración / Prefijo</th>
                     <th className="px-6 py-4">Droguería</th>
@@ -1158,7 +1158,7 @@ export function DrogueriasClient({
                           {k.scopes.map((sc) => (
                             <span
                               key={sc}
-                              className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-bold"
+                              className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-xs font-bold"
                             >
                               {sc}
                             </span>
@@ -1166,16 +1166,16 @@ export function DrogueriasClient({
                         </div>
                       </td>
                       <td className="px-6 py-4 text-xs text-slate-500 font-medium">
-                        {k.last_used_at ? new Date(k.last_used_at).toLocaleString() : 'Sin uso'}
+                        {k.last_used_at ? new Date(k.last_used_at).toLocaleString('es-CO') : 'Sin uso'}
                         {k.expires_at && (
-                          <span className="block text-[10px] text-slate-400">
+                          <span className="block text-xs text-slate-500">
                             Expira: {k.expires_at.slice(0, 10)}
                           </span>
                         )}
                       </td>
                       <td className="px-6 py-4">
                         <span
-                          className={`inline-flex px-2.5 py-1 rounded-full text-[10px] font-black uppercase ${
+                          className={`inline-flex px-2.5 py-1 rounded-full text-xs font-black uppercase ${
                             k.estado === 'activa'
                               ? 'bg-emerald-100 text-emerald-700'
                               : 'bg-rose-100 text-rose-700'
@@ -1197,14 +1197,14 @@ export function DrogueriasClient({
                             {revokingKeyId === k.id ? 'Revocando...' : 'Revocar'}
                           </Button>
                         ) : (
-                          <span className="text-xs text-slate-400 font-semibold">Revocada</span>
+                          <span className="text-xs text-slate-500 font-semibold">Revocada</span>
                         )}
                       </td>
                     </tr>
                   ))}
                   {data.apiKeys.length === 0 && (
                     <tr>
-                      <td colSpan={6} className="px-6 py-12 text-center text-slate-400 font-bold">
+                      <td colSpan={6} className="px-6 py-12 text-center text-slate-500 font-bold">
                         No hay API Keys generadas todavía. Crea una para integrar sistemas externos.
                       </td>
                     </tr>
@@ -1306,7 +1306,7 @@ export function DrogueriasClient({
 
             {/* Plan y Suscripción SaaS */}
             <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-4 space-y-3">
-              <p className="text-[11px] font-black uppercase tracking-wider text-slate-500">
+              <p className="text-xs font-black uppercase tracking-wider text-slate-500">
                 Plan y Suscripción SaaS
               </p>
 
@@ -1617,7 +1617,7 @@ export function DrogueriasClient({
               </div>
 
               <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-3.5 space-y-2.5">
-                <p className="text-[11px] font-black uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+                <p className="text-xs font-black uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
                   <KeyRound className="h-3.5 w-3.5 text-indigo-600" />
                   Restablecer Contraseña Directamente
                 </p>
@@ -1840,7 +1840,7 @@ export function DrogueriasClient({
 
               <div className="space-y-1.5">
                 <Label>Ejemplo rápido de uso (cURL)</Label>
-                <div className="relative rounded-xl bg-slate-950 p-3 text-[11px] font-mono text-slate-200 overflow-x-auto">
+                <div className="relative rounded-xl bg-slate-950 p-3 text-xs font-mono text-slate-200 overflow-x-auto">
                   <code>
                     {`curl -H "Authorization: Bearer ${revealedKeyModal.rawKey}" "${
                       typeof window !== 'undefined' ? window.location.origin : 'https://farmaliados.vercel.app'

@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 import type { Database } from '@/lib/supabase/database.types'
 import { isTenantSuspended } from '@/lib/tenant/domain'
 import { resolveTenantWithSupabase } from '@/lib/tenant/resolve'
+import { rutaInicio } from '@/lib/auth/ruta-inicio'
 
 const ADMIN_ROUTES = ['/usuarios', '/reportes', '/compras', '/proveedores']
 const SUPERADMIN_ROUTES = ['/droguerias']
@@ -240,15 +241,9 @@ export async function updateSession(request: NextRequest) {
       return supabaseResponse
     }
 
-    if (isSuspendedRoute) {
+    if (isSuspendedRoute || isLoginRoute || pathname === '/') {
       const url = request.nextUrl.clone()
-      url.pathname = '/dashboard'
-      return NextResponse.redirect(url)
-    }
-
-    if (isLoginRoute || pathname === '/') {
-      const url = request.nextUrl.clone()
-      url.pathname = '/dashboard'
+      url.pathname = rutaInicio(profile.role)
       return NextResponse.redirect(url)
     }
 

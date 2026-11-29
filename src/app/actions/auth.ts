@@ -10,6 +10,7 @@ import { mensajeErrorBD } from '@/lib/errors'
 import { isTenantSuspended } from '@/lib/tenant/domain'
 import { resolveTenantWithSupabase } from '@/lib/tenant/resolve'
 import { primeMiddlewareProfileCache } from '@/lib/supabase/middleware'
+import { rutaInicio } from '@/lib/auth/ruta-inicio'
 import {
   checkDistributedLoginRateLimit,
   clearDistributedLoginFailures,
@@ -140,7 +141,7 @@ export async function login(formData: FormData) {
     drogueriaMotivoSuspension: drogueriaRaw?.motivo_suspension ?? null,
   })
 
-  return { success: true, redirectTo: '/dashboard' }
+  return { success: true, redirectTo: rutaInicio(profile.role) }
 }
 
 export async function logout() {

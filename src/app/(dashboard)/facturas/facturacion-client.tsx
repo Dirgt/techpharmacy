@@ -16,7 +16,7 @@ import {
 } from '@/lib/pos/ventas-en-espera'
 import { useEnLinea } from '@/hooks/use-en-linea'
 import { ConfirmarDialogo, type ConfirmacionPendiente } from '@/components/ui/confirmar-dialogo'
-import { toast } from 'sonner'
+import { toast } from '@/lib/toast'
 import {
   anularVenta,
   cargarCartera,
@@ -44,8 +44,14 @@ import {
 import { DevolucionModal } from '@/components/pos/devolucion-modal'
 import { AvisoPlanilla } from '@/components/calidad/aviso-planilla'
 import { aplicarDescuento, calcularIvaLinea, normalizarTarifaIva, type TarifaIva } from '@/lib/pos/montos'
+import { CampoPesos } from '@/components/ui/campo-pesos'
+import { descargarCsv } from '@/lib/csv'
+import { diasEntreFechas, formatDateOnlyEsCO, getBogotaDateString, textoPlazo } from '@/lib/date/bogota'
 
 type PresentationMode = 'caja' | 'blister' | 'unidad'
+
+/** Texto de un campo de dinero: dígitos sin separadores, o vacío. */
+const textoMonto = (valor: number | null) => (valor === null ? '' : String(valor))
 type CartItem = FacturaItem & { iva_porcentaje: TarifaIva }
 
 const normalizeIvaRate = normalizarTarifaIva
@@ -817,19 +823,25 @@ export function FacturacionClient({
     }))
   }, [descuentoPct])
 
+  // Punto y coma y marca UTF-8 para que Excel en español lo abra en columnas y con tildes.
   const exportarCSV = () => {
     if (ventasHoy.length === 0) return
-    const header = 'Factura,Fecha,Vendedor,Cliente,Documento,Metodo,Efectivo,Tarjeta,Transferencia,Total,Devuelto,Estado'
-    const rows = ventasHoy.map(f =>
-      `${formatFacturaNum(f.numero)},"${new Date(f.created_at).toLocaleString()}","${f.vendedor?.full_name || 'N/A'}","${f.cliente_nombre}","${f.cliente_documento}","${f.metodo_pago}",${f.pago_efectivo || 0},${f.pago_tarjeta || 0},${f.pago_transferencia || 0},${f.total},${f.total_devuelto || 0},"${f.estado_pago}"`
-    ).join('\n')
-    const uri = "data:text/csv;charset=utf-8," + encodeURI(header + '\n' + rows)
-    const link = document.createElement('a')
-    link.href = uri
-    link.download = `ventas_${new Date().toISOString().split('T')[0]}.csv`
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
+    const encabezado = ['Factura', 'Fecha', 'Vendedor', 'Cliente', 'Documento', 'Método', 'Efectivo', 'Tarjeta', 'Transferencia', 'Total', 'Devuelto', 'Estado']
+    const filas = ventasHoy.map(f => [
+      formatFacturaNum(f.numero),
+      new Date(f.created_at).toLocaleString('es-CO'),
+      f.vendedor?.full_name || 'N/A',
+      f.cliente_nombre,
+      f.cliente_documento,
+      f.metodo_pago,
+      Number(f.pago_efectivo || 0),
+      Number(f.pago_tarjeta || 0),
+      Number(f.pago_transferencia || 0),
+      Number(f.total || 0),
+      Number(f.total_devuelto || 0),
+      f.estado_pago,
+    ])
+    descargarCsv(`ventas_${getBogotaDateString()}.csv`, [encabezado, ...filas])
   }
 
   // --- HANDLERS ---
@@ -1040,7 +1052,7 @@ export function FacturacionClient({
 
   const handleAbrirCaja = async () => {
     if (!montoApertura || isNaN(Number(montoApertura))) {
-      toast.error('Monto inválido')
+      toast.error('Escribe el dinero base con que abre la caja (puede ser 0).')
       return
     }
     setIsOpeningCaja(true)
@@ -1121,14 +1133,11 @@ export function FacturacionClient({
 
         <div className="flex flex-col gap-4 w-full max-w-sm">
           <div className="relative">
-            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-black">$</span>
-            <input
-              type="number"
-              value={montoApertura}
-              onChange={e => {
-                const val = Number(e.target.value);
-                if (val >= 0) setMontoApertura(e.target.value);
-              }}
+            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 font-black">$</span>
+            <CampoPesos
+              valor={montoApertura}
+              alCambiar={(v) => setMontoApertura(textoMonto(v))}
+              aria-label="Dinero base en caja"
               className="w-full pl-10 pr-6 py-4 bg-slate-50 border-none rounded-2xl font-black text-xl text-slate-900 focus:ring-4 focus:ring-indigo-600/10 transition-all outline-none"
               placeholder="Base en caja"
             />
@@ -1156,7 +1165,7 @@ export function FacturacionClient({
             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-black transition-all ${activeTab === 'pos' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50'}`}
           >
             <ReceiptText className="w-4 h-4" />
-            Facturación POS
+            Vender
           </button>
           <button
             onClick={() => setActiveTab('ventas')}
@@ -1175,7 +1184,7 @@ export function FacturacionClient({
             </button>
             <button onClick={exportarCSV} disabled={ventasHoy.length === 0} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-black transition-all active:scale-95 disabled:opacity-50">
               <FileDown className="w-4 h-4" />
-              Exportar CSV
+              Descargar para Excel
             </button>
             <GastoModal cajaAbierta={cajaAbierta} onGastoRegistrado={fetchVentas} />
             <button onClick={() => setShowCloseCajaModal(true)} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 hover:bg-rose-100 text-sm font-black transition-all active:scale-95 ml-2">
@@ -1295,7 +1304,7 @@ export function FacturacionClient({
                             )}
                           </div>
                           {item.principio_activo && <p className="text-xs text-indigo-500 font-bold mb-0.5 mt-0.5 bg-indigo-50 inline-block px-1.5 py-0.5 rounded">Molécula: {item.principio_activo}</p>}
-                          <p className="text-xs font-bold text-slate-400">
+                          <p className="text-xs font-bold text-slate-500">
                             {item.laboratorio} • {item.codigo} • Stock: {item.cajas}C / {item.blisters}B / {item.unidades}U
                           </p>
                         </div>
@@ -1320,7 +1329,7 @@ export function FacturacionClient({
                               disabled={!canCaja}
                               className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                             >
-                              + Agregar ${pvpCaja.toLocaleString()}
+                              + Agregar ${pvpCaja.toLocaleString('es-CO')}
                             </button>
                           ) : (
                             <>
@@ -1330,7 +1339,7 @@ export function FacturacionClient({
                                 disabled={!canCaja}
                                 className="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
                               >
-                                + Caja ${pvpCaja.toLocaleString()}
+                                + Caja ${pvpCaja.toLocaleString('es-CO')}
                               </button>
                               {(avail.blisters > 0 || bpc > 1) && (
                                 <button
@@ -1339,7 +1348,7 @@ export function FacturacionClient({
                                   disabled={!canBlister}
                                   className="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
                                 >
-                                  + Sobre ${pvpBlister.toLocaleString()}
+                                  + Sobre ${pvpBlister.toLocaleString('es-CO')}
                                 </button>
                               )}
                               <button
@@ -1348,7 +1357,7 @@ export function FacturacionClient({
                                 disabled={!canUnidad}
                                 className="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-black disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
                               >
-                                + Unidad ${pvpUnidad.toLocaleString()}
+                                + Unidad ${pvpUnidad.toLocaleString('es-CO')}
                               </button>
                             </>
                           )}
@@ -1363,7 +1372,7 @@ export function FacturacionClient({
             {/* Ventas en espera */}
             <div className="flex items-center justify-between gap-2 shrink-0">
               <p className="text-sm font-black text-slate-700">
-                Carrito{cart.length > 0 && <span className="ml-1 font-bold text-slate-400">({cart.length})</span>}
+                Carrito{cart.length > 0 && <span className="ml-1 font-bold text-slate-500">({cart.length})</span>}
               </p>
               <div className="relative flex items-center gap-2">
                 <button
@@ -1412,7 +1421,7 @@ export function FacturacionClient({
                         <button
                           type="button"
                           onClick={() => descartarVentaEnEspera(venta)}
-                          className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                          className="rounded-lg p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600"
                           aria-label={`Descartar venta en espera de ${venta.etiqueta}`}
                         >
                           <Trash2 className="w-4 h-4" />
@@ -1427,7 +1436,7 @@ export function FacturacionClient({
             {/* Cart List */}
             <div className="flex-1 overflow-y-auto pr-1 custom-scrollbar space-y-2 min-h-0">
               {cart.length === 0 ? (
-                <div className="h-full flex flex-col items-center justify-center text-slate-300 gap-4">
+                <div className="h-full flex flex-col items-center justify-center text-slate-500 gap-4">
                   <div className="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center">
                     <ShoppingCart className="w-10 h-10" />
                   </div>
@@ -1481,9 +1490,10 @@ export function FacturacionClient({
 
                     return (
                       <div key={item.producto_id} className="bg-slate-50 p-3 rounded-2xl flex flex-col gap-2 border border-transparent hover:border-slate-200 transition-all">
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                          <div className="flex-1 min-w-0 flex flex-col gap-1">
-                            <p className="font-black text-slate-900 text-sm truncate">{item.nombre}</p>
+                        {/* Nombre y controles en una fila si caben; si no (pantalla angosta o letra grande), los controles bajan a otra línea. */}
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div className="flex-1 min-w-[11rem] flex flex-col gap-1">
+                            <p className="font-black text-slate-900 text-sm line-clamp-2 break-words" title={item.nombre}>{item.nombre}</p>
                             <div className="flex items-center gap-2 flex-wrap">
                               <p className="text-indigo-600 font-black text-base">{formatCurrency(item.precio_linea)}</p>
                               {item.descuento_porcentaje > 0 && (
@@ -1503,7 +1513,7 @@ export function FacturacionClient({
 
                             {frac && (
                               <div className="flex items-center gap-1 pt-0.5 flex-wrap">
-                                <span className="text-xs font-bold text-slate-400 mr-0.5">Cambiar rápido:</span>
+                                <span className="text-xs font-bold text-slate-500 mr-0.5">Cambiar rápido:</span>
                                 <button
                                   type="button"
                                   onClick={() => replaceCartCounts(item.producto_id, { cajas: 1, blisters: 0, unidades: 0 })}
@@ -1546,8 +1556,8 @@ export function FacturacionClient({
                             )}
                           </div>
 
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            <div className="flex items-center gap-1">
+                          <div className="flex flex-wrap items-center justify-end gap-1.5 ml-auto max-w-full">
+                            <div className="flex flex-wrap items-center justify-end gap-1">
                               {(['cantidad_cajas', 'cantidad_blisters', 'cantidad_unidades'] as const).map((field, idx) => {
                                 const labels = ['CAJA', 'SOBRE', 'UNIDAD']
                                 const val = item[field]
@@ -1574,9 +1584,9 @@ export function FacturacionClient({
 
                                 return (
                                   <div key={field} className={`flex flex-col items-center gap-0.5 ${!canEverUse && val === 0 ? 'opacity-40 grayscale pointer-events-none' : ''}`}>
-                                    <span className="text-xs font-black text-slate-400 tracking-wide">{labels[idx]}</span>
+                                    <span className="text-xs font-black text-slate-500 tracking-wide">{labels[idx]}</span>
                                     <div className="flex items-center bg-white rounded-lg border border-slate-200 overflow-hidden shadow-sm">
-                                      <button type="button" onClick={() => updateQuantity(item.producto_id, field, val - 1)} disabled={val <= 0} className="p-1.5 hover:bg-slate-100 transition-colors text-slate-700 disabled:opacity-30"><Minus className="w-3.5 h-3.5" /></button>
+                                      <button type="button" aria-label={`Quitar 1 ${labels[idx].toLowerCase()} de ${item.nombre}`} onClick={() => updateQuantity(item.producto_id, field, val - 1)} disabled={val <= 0} className="p-2 hover:bg-slate-100 transition-colors text-slate-700 disabled:opacity-30"><Minus className="w-4 h-4" /></button>
                                       <input
                                         type="number"
                                         min={0}
@@ -1586,17 +1596,17 @@ export function FacturacionClient({
                                           const raw = parseInt(e.target.value, 10)
                                           updateQuantity(item.producto_id, field, isNaN(raw) || raw < 0 ? 0 : raw)
                                         }}
-                                        className="w-9 text-center text-sm font-black text-slate-900 bg-transparent outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                        className="w-10 text-center text-base font-black text-slate-900 bg-transparent outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                                       />
-                                      <button type="button" onClick={() => updateQuantity(item.producto_id, field, val + 1)} disabled={!canAdd} className="p-1.5 hover:bg-slate-100 transition-colors text-slate-700 disabled:opacity-30"><Plus className="w-3.5 h-3.5" /></button>
+                                      <button type="button" aria-label={`Agregar 1 ${labels[idx].toLowerCase()} de ${item.nombre}`} onClick={() => updateQuantity(item.producto_id, field, val + 1)} disabled={!canAdd} className="p-2 hover:bg-slate-100 transition-colors text-slate-700 disabled:opacity-30"><Plus className="w-4 h-4" /></button>
                                     </div>
                                   </div>
                                 )
                               })}
                             </div>
 
-                            <button type="button" onClick={() => removeFromCart(item.producto_id)} className="p-2 bg-rose-50 text-rose-500 hover:bg-rose-100 rounded-xl shrink-0 transition-colors ml-1">
-                              <Trash2 className="w-4 h-4" />
+                            <button type="button" aria-label={`Quitar ${item.nombre} de la venta`} title="Quitar de la venta" onClick={() => removeFromCart(item.producto_id)} className="p-2.5 bg-rose-50 text-rose-600 hover:bg-rose-100 rounded-xl shrink-0 transition-colors ml-1">
+                              <Trash2 className="w-5 h-5" />
                             </button>
                           </div>
                         </div>
@@ -1606,7 +1616,7 @@ export function FacturacionClient({
                             <span className="font-bold text-amber-900">
                               {packSuggestion.summaryText}
                               {packSuggestion.savings > 0
-                                ? ` (ahorra $${packSuggestion.savings.toLocaleString()} al cliente)`
+                                ? ` (ahorra $${packSuggestion.savings.toLocaleString('es-CO')} al cliente)`
                                 : ''}
                             </span>
                             <button
@@ -1620,7 +1630,7 @@ export function FacturacionClient({
                               }
                               className="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-black text-xs shrink-0 transition-colors"
                             >
-                              Convertir por ${packSuggestion.newBasePrice.toLocaleString()}
+                              Convertir por ${packSuggestion.newBasePrice.toLocaleString('es-CO')}
                             </button>
                           </div>
                         )}
@@ -1634,12 +1644,12 @@ export function FacturacionClient({
           </div>{/* ── END LEFT PANEL ── */}
 
           {/* RIGHT: Checkout Panel (Simplified UI for older users) */}
-          <div className="w-full lg:w-[380px] flex flex-col gap-3 shrink-0 min-h-0 overflow-y-auto">
+          <div className="w-full lg:w-[23.75rem] flex flex-col gap-3 shrink-0 min-h-0 overflow-y-auto">
 
             {/* ── HEADER DE FACTURACION ── */}
             <div className="bg-white rounded-[2rem] p-5 border-2 border-indigo-100 shadow-sm flex flex-col gap-4 shrink-0">
               <div className="text-center">
-                <p className="text-slate-500 text-xs font-black tracking-wide mb-1">Total a Cobrar</p>
+                <p className="text-slate-600 text-sm font-black tracking-wide mb-1">Total a Cobrar</p>
                 <h3 className="text-5xl font-black tracking-tighter text-indigo-600 transition-all duration-300">
                   {formatCurrency(cartTotal)}
                 </h3>
@@ -1647,7 +1657,7 @@ export function FacturacionClient({
 
               {/* Selector de Método de Pago Grande */}
               <div className="mt-2">
-                <p className="text-slate-500 text-xs font-black uppercase tracking-tight mb-2 text-center">Método de Pago</p>
+                <p className="text-slate-600 text-sm font-black tracking-tight mb-2 text-center">Método de Pago</p>
                 {tipoVenta === 'credito' ? (
                   <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-center text-xs font-bold text-amber-800">
                     Venta a crédito: el saldo se cobrará después en la pestaña Cartera.
@@ -1659,7 +1669,7 @@ export function FacturacionClient({
                         key={metodo}
                         type="button"
                         onClick={() => setMetodoPago(metodo)}
-                        className={`py-2.5 px-2 rounded-xl font-black text-xs transition-all border-2 ${metodoPago === metodo ? 'border-indigo-600 bg-indigo-50 text-indigo-700 shadow-sm' : 'border-slate-100 bg-white text-slate-500 hover:border-slate-300'}`}
+                        className={`py-3 px-2 rounded-xl font-black text-sm transition-all border-2 ${metodoPago === metodo ? 'border-indigo-600 bg-indigo-50 text-indigo-700 shadow-sm' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'}`}
                       >
                         {metodo === 'mixto' ? 'PAGO MIXTO' : metodo.toUpperCase()}
                       </button>
@@ -1671,32 +1681,34 @@ export function FacturacionClient({
               {/* Calculadora de Vueltas (Sólo Efectivo) */}
               {tipoVenta === 'contado' && metodoPago === 'efectivo' && (
                 <div className="bg-slate-50 rounded-2xl p-4 mt-2 border border-slate-100">
-                  <p className="text-slate-600 text-xs font-black uppercase tracking-tight mb-2 text-center">Efectivo Recibido</p>
+                  <p className="text-slate-600 text-sm font-black tracking-tight mb-2 text-center">Efectivo Recibido</p>
 
-                  {/* Botones de dinero rápido */}
-                  <div className="flex gap-2 mb-3 overflow-x-auto pb-1 custom-scrollbar">
-                    <button onClick={() => setEfectivoRecibido(cartTotal.toString())} className="px-3 py-2 shrink-0 bg-white border border-slate-200 rounded-lg text-xs font-black text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors">Exacto</button>
-                    <button onClick={() => setEfectivoRecibido('20000')} className="px-3 py-2 shrink-0 bg-white border border-slate-200 rounded-lg text-xs font-black text-slate-700 hover:bg-emerald-50 hover:text-emerald-600 transition-colors">$20k</button>
-                    <button onClick={() => setEfectivoRecibido('50000')} className="px-3 py-2 shrink-0 bg-white border border-slate-200 rounded-lg text-xs font-black text-slate-700 hover:bg-emerald-50 hover:text-emerald-600 transition-colors">$50k</button>
-                    <button onClick={() => setEfectivoRecibido('100000')} className="px-3 py-2 shrink-0 bg-white border border-slate-200 rounded-lg text-xs font-black text-slate-700 hover:bg-emerald-50 hover:text-emerald-600 transition-colors">$100k</button>
+                  {/* Botones de dinero rápido (billetes completos, sin abreviar "20k") */}
+                  <div className="grid grid-cols-2 gap-2 mb-3">
+                    <button type="button" onClick={() => setEfectivoRecibido(cartTotal.toString())} className="px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-sm font-black text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors">Exacto</button>
+                    {[20000, 50000, 100000].map((billete) => (
+                      <button key={billete} type="button" onClick={() => setEfectivoRecibido(String(billete))} className="px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-sm font-black text-slate-700 hover:bg-emerald-50 hover:text-emerald-600 transition-colors">
+                        {formatCurrency(billete)}
+                      </button>
+                    ))}
                   </div>
 
                   {/* Input de Efectivo manual */}
                   <div className="relative mb-4">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-black text-lg">$</span>
-                    <input
-                      type="text"
-                      value={efectivoRecibido ? Number(efectivoRecibido.replace(/\D/g, '') || 0).toLocaleString() : ''}
-                      onChange={e => setEfectivoRecibido(e.target.value.replace(/\D/g, ''))}
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 font-black text-lg">$</span>
+                    <CampoPesos
+                      valor={efectivoRecibido}
+                      alCambiar={(v) => setEfectivoRecibido(textoMonto(v))}
+                      aria-label="Efectivo recibido"
                       className="w-full pl-8 pr-4 py-3 bg-white border-2 border-slate-200 focus:border-indigo-500 rounded-xl font-black text-xl text-slate-900 text-right outline-none transition-all shadow-inner"
                       placeholder="0"
                     />
                   </div>
 
                   {/* Vueltas result */}
-                  <div className={`p-3 rounded-xl flex items-center justify-between border-2 ${vueltas > 0 ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-slate-100 border-slate-200 text-slate-500'}`}>
-                    <span className="text-xs font-black tracking-wide">Cambio / Vueltas</span>
-                    <span className="text-2xl font-black">${vueltas.toLocaleString()}</span>
+                  <div className={`p-3 rounded-xl flex items-center justify-between border-2 ${vueltas > 0 ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-slate-100 border-slate-200 text-slate-600'}`}>
+                    <span className="text-sm font-black tracking-wide">Cambio / Vueltas</span>
+                    <span className="text-2xl font-black">${vueltas.toLocaleString('es-CO')}</span>
                   </div>
                 </div>
               )}
@@ -1704,8 +1716,8 @@ export function FacturacionClient({
               {/* Pago Mixto Exacto */}
               {tipoVenta === 'contado' && metodoPago === 'mixto' && (
                 <div className="bg-slate-50 rounded-2xl p-4 mt-1 border border-slate-200 space-y-2.5">
-                  <p className="text-slate-700 text-xs font-black uppercase tracking-tight text-center">
-                    Dividir Pago (Solo efectivo entra a gaveta)
+                  <p className="text-slate-700 text-sm font-black tracking-tight text-center">
+                    Dividir el pago (solo el efectivo entra al cajón)
                   </p>
 
                   {[
@@ -1731,24 +1743,24 @@ export function FacturacionClient({
                     const restante = Math.max(0, Math.round(cartTotal - field.otherSum))
                     return (
                       <div key={field.label} className="space-y-1">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold text-slate-600">{field.label}</span>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-sm font-bold text-slate-700">{field.label}</span>
                           <button
                             type="button"
                             onClick={() => field.setter(String(restante))}
-                            className="text-xs font-black text-indigo-600 hover:underline"
+                            className="text-xs font-black text-indigo-600 hover:underline shrink-0"
                           >
-                            Restante (${restante.toLocaleString()})
+                            Restante (${restante.toLocaleString('es-CO')})
                           </button>
                         </div>
                         <div className="relative">
-                          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-black text-sm">$</span>
-                          <input
-                            type="text"
-                            value={field.valStr ? Number(field.valStr.replace(/\D/g, '') || 0).toLocaleString() : ''}
-                            onChange={(e) => field.setter(e.target.value.replace(/\D/g, ''))}
+                          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 font-black text-sm">$</span>
+                          <CampoPesos
+                            valor={field.valStr}
+                            alCambiar={(v) => field.setter(textoMonto(v))}
+                            aria-label={`Pago en ${field.label}`}
                             placeholder="0"
-                            className="w-full pl-7 pr-3 py-2 bg-white border border-slate-200 focus:border-indigo-500 rounded-xl font-black text-sm text-slate-900 text-right outline-none"
+                            className="w-full pl-7 pr-3 py-2.5 bg-white border border-slate-200 focus:border-indigo-500 rounded-xl font-black text-base text-slate-900 text-right outline-none"
                           />
                         </div>
                       </div>
@@ -1773,7 +1785,7 @@ export function FacturacionClient({
               <div className="mt-2">
                 <button
                   onClick={() => setShowAdvancedOptions(!showAdvancedOptions)}
-                  className="w-full flex items-center justify-center gap-2 py-2 text-slate-400 hover:text-indigo-600 transition-colors text-xs font-black tracking-wide"
+                  className="w-full flex items-center justify-center gap-2 py-2 text-slate-500 hover:text-indigo-600 transition-colors text-xs font-black tracking-wide"
                 >
                   <ChevronDown className={`w-3 h-3 transition-transform ${showAdvancedOptions ? 'rotate-180' : ''}`} />
                   {showAdvancedOptions ? 'Ocultar Opciones Avanzadas' : 'Opciones Avanzadas'}
@@ -1783,7 +1795,7 @@ export function FacturacionClient({
                 {showAdvancedOptions && (
                   <div className="grid grid-cols-2 gap-3 mt-3 p-3 bg-slate-50 rounded-2xl border border-slate-100">
                     <div className="bg-white rounded-xl p-2 border border-slate-100 relative">
-                      <p className="text-slate-400 text-xs font-black uppercase tracking-tight mb-1">Vendedor</p>
+                      <p className="text-slate-500 text-xs font-black uppercase tracking-tight mb-1">Vendedor</p>
                       <select value={vendedorId} onChange={e => setVendedorId(e.target.value)}
                         className="bg-transparent text-slate-700 font-black text-xs outline-none w-full appearance-none pr-6 cursor-pointer relative z-10">
                         <option value="">-- Seleccionar --</option>
@@ -1791,7 +1803,7 @@ export function FacturacionClient({
                       </select>
                     </div>
                     <div className="bg-white rounded-xl p-2 border border-slate-100 relative">
-                      <p className="text-slate-400 text-xs font-black uppercase tracking-tight mb-1">Condición</p>
+                      <p className="text-slate-500 text-xs font-black uppercase tracking-tight mb-1">Condición</p>
                       <select
                         value={tipoVenta}
                         onChange={(e) => {
@@ -1807,12 +1819,12 @@ export function FacturacionClient({
                       </select>
                     </div>
                     <div className="bg-white rounded-xl p-2 border border-slate-100">
-                      <p className="text-slate-400 text-xs font-black uppercase tracking-tight mb-1">Descuento (%)</p>
+                      <p className="text-slate-500 text-xs font-black uppercase tracking-tight mb-1">Descuento (%)</p>
                       <input type="number" min="0" max="100" value={descuentoPct} onChange={e => setDescuentoPct(Math.min(100, Math.max(0, Number(e.target.value) || 0)))}
                         className="bg-transparent text-indigo-600 font-black text-sm outline-none w-full" />
                     </div>
                     <div className="col-span-2 bg-slate-100 rounded-xl p-2 border border-slate-200 flex justify-between items-center">
-                      <p className="text-slate-400 text-xs font-black uppercase tracking-tight">Factura (Automática Sede)</p>
+                      <p className="text-slate-500 text-xs font-black uppercase tracking-tight">Factura (Automática Sede)</p>
                       <p className="text-slate-600 font-black text-xs tracking-widest">{formatFacturaNum(nextFacturaNum)}</p>
                     </div>
                   </div>
@@ -1860,7 +1872,7 @@ export function FacturacionClient({
                         <button key={c.id} onMouseDown={() => { setClienteSelected(c); setClienteSearch(''); setShowClienteDropdown(false) }}
                           className="w-full text-left px-4 py-3.5 hover:bg-slate-50 transition-colors border-b border-slate-50 last:border-0 group">
                           <p className="font-black text-slate-900 text-sm group-hover:text-indigo-600 transition-colors">{c.nombre}</p>
-                          <p className="text-xs font-bold text-slate-400">{c.documento}</p>
+                          <p className="text-xs font-bold text-slate-500">{c.documento}</p>
                         </button>
                       ))}
                     </div>
@@ -1926,7 +1938,7 @@ export function FacturacionClient({
             {/* ── RESUMEN DE PAGO ── */}
             <div className="bg-white rounded-[2.5rem] border border-slate-100 shadow-sm p-5 flex flex-col gap-3 mt-auto shrink-0">
               <div className="space-y-2">
-                <div className="flex justify-between text-sm font-bold text-slate-400">
+                <div className="flex justify-between text-sm font-bold text-slate-500">
                   <span>Total sin descuento</span>
                   <span>{formatCurrency(cartSubtotalBruto)}</span>
                 </div>
@@ -1946,12 +1958,12 @@ export function FacturacionClient({
                     </div>
                   </div>
                 ) : (
-                  <div className="flex justify-between text-sm font-black text-slate-300 bg-slate-50 px-4 py-2 rounded-2xl">
+                  <div className="flex justify-between text-sm font-black text-slate-500 bg-slate-50 px-4 py-2 rounded-2xl">
                     <span>Descuento Aplicado</span>
                     <span>-$0</span>
                   </div>
                 )}
-                <div className="flex justify-between text-sm font-bold text-slate-400">
+                <div className="flex justify-between text-sm font-bold text-slate-500">
                   <span>{hasMixedIva ? 'Impuestos (IVA por producto)' : `Impuestos (IVA ${cartIvaPct}%)`}</span>
                   <span>+{formatCurrency(cartIvaMonto)}</span>
                 </div>
@@ -1993,21 +2005,21 @@ export function FacturacionClient({
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="bg-emerald-500 rounded-2xl p-5 text-white shadow-lg shadow-emerald-500/20 relative overflow-hidden col-span-2 lg:col-span-1">
               <div className="absolute -top-6 -right-6 w-24 h-24 bg-white rounded-full opacity-10" />
-              <p className="text-emerald-100 text-xs font-black tracking-wide mb-2">Total Vendido Hoy</p>
-              <p className="text-3xl font-black tracking-tighter">${kpisVentas.total.toLocaleString()}</p>
+              <p className="text-emerald-50 text-sm font-black tracking-wide mb-2">Total Vendido Hoy</p>
+              <p className="text-3xl font-black tracking-tighter">${kpisVentas.total.toLocaleString('es-CO')}</p>
               {devolucionesKpi.total > 0 && (
                 <p className="mt-1 text-sm font-bold text-emerald-50">
-                  Ya descuenta devoluciones por ${devolucionesKpi.total.toLocaleString()}
+                  Ya descuenta devoluciones por ${devolucionesKpi.total.toLocaleString('es-CO')}
                 </p>
               )}
             </div>
             <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex flex-col gap-2">
-              <p className="text-slate-400 text-xs font-black tracking-wide">Facturas</p>
+              <p className="text-slate-500 text-sm font-black tracking-wide">Facturas</p>
               <p className="text-3xl font-black text-slate-900 tracking-tighter">{kpisVentas.count}</p>
             </div>
             <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex flex-col gap-2">
-              <p className="text-slate-400 text-xs font-black tracking-wide">Ticket Prom.</p>
-              <p className="text-3xl font-black text-slate-900 tracking-tighter">${Math.round(kpisVentas.promedio).toLocaleString()}</p>
+              <p className="text-slate-500 text-sm font-black tracking-wide">Venta promedio</p>
+              <p className="text-3xl font-black text-slate-900 tracking-tighter">${Math.round(kpisVentas.promedio).toLocaleString('es-CO')}</p>
             </div>
             <div className="bg-slate-900 rounded-2xl p-5 text-white flex flex-col gap-2">
               <p className="text-slate-400 text-xs font-black tracking-wide mb-1">Por Método</p>
@@ -2016,21 +2028,21 @@ export function FacturacionClient({
                 className={`flex justify-between items-center text-sm p-1.5 rounded-lg transition-all ${filterMethod === 'efectivo' ? 'bg-indigo-500 text-white' : 'hover:bg-slate-800'}`}
               >
                 <span className={filterMethod === 'efectivo' ? 'text-indigo-100 font-bold' : 'text-slate-400'}>Efectivo</span>
-                <span className="font-black">${kpisVentas.efectivo.toLocaleString()}</span>
+                <span className="font-black">${kpisVentas.efectivo.toLocaleString('es-CO')}</span>
               </button>
               <button
                 onClick={() => setFilterMethod(filterMethod === 'tarjeta' ? 'todos' : 'tarjeta')}
                 className={`flex justify-between items-center text-sm p-1.5 rounded-lg transition-all ${filterMethod === 'tarjeta' ? 'bg-indigo-500 text-white' : 'hover:bg-slate-800'}`}
               >
                 <span className={filterMethod === 'tarjeta' ? 'text-indigo-100 font-bold' : 'text-slate-400'}>Tarjeta</span>
-                <span className="font-black">${kpisVentas.tarjeta.toLocaleString()}</span>
+                <span className="font-black">${kpisVentas.tarjeta.toLocaleString('es-CO')}</span>
               </button>
               <button
                 onClick={() => setFilterMethod(filterMethod === 'transferencia' ? 'todos' : 'transferencia')}
                 className={`flex justify-between items-center text-sm p-1.5 rounded-lg transition-all ${filterMethod === 'transferencia' ? 'bg-indigo-500 text-white' : 'hover:bg-slate-800'}`}
               >
-                <span className={filterMethod === 'transferencia' ? 'text-indigo-100 font-bold' : 'text-slate-400'}>Transf.</span>
-                <span className="font-black">${kpisVentas.transferencia.toLocaleString()}</span>
+                <span className={filterMethod === 'transferencia' ? 'text-indigo-100 font-bold' : 'text-slate-400'}>Transferencia</span>
+                <span className="font-black">${kpisVentas.transferencia.toLocaleString('es-CO')}</span>
               </button>
             </div>
           </div>
@@ -2055,7 +2067,7 @@ export function FacturacionClient({
           {/* Top Productos Summary */}
           {topProductos.length > 0 && (
             <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
-              <h3 className="text-xs font-black text-slate-400 tracking-wide mb-4 flex items-center gap-2">
+              <h3 className="text-xs font-black text-slate-500 tracking-wide mb-4 flex items-center gap-2">
                 <BarChart2 className="w-3 h-3" /> Productos más vendidos hoy
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
@@ -2077,11 +2089,11 @@ export function FacturacionClient({
           {/* Sub-tabs Ventas */}
           <div className="flex gap-2 border-b border-slate-100 pb-1">
             <button onClick={() => setSubTabVentas('historial')}
-              className={`px-4 py-2 text-xs font-black uppercase transition-all border-b-2 ${subTabVentas === 'historial' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-400 hover:text-slate-600'}`}>
+              className={`px-4 py-2 text-xs font-black uppercase transition-all border-b-2 ${subTabVentas === 'historial' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500 hover:text-slate-600'}`}>
               Historial del día
             </button>
             <button onClick={() => setSubTabVentas('cartera')}
-              className={`px-4 py-2 text-xs font-black uppercase transition-all border-b-2 ${subTabVentas === 'cartera' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-400 hover:text-slate-600'}`}>
+              className={`px-4 py-2 text-xs font-black uppercase transition-all border-b-2 ${subTabVentas === 'cartera' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500 hover:text-slate-600'}`}>
               Cartera (Cuentas por Cobrar)
             </button>
           </div>
@@ -2095,20 +2107,20 @@ export function FacturacionClient({
                 </button>
               </div>
               {loadingVentas ? (
-                <div className="py-16 text-center text-slate-400 font-bold animate-pulse">Cargando ventas...</div>
+                <div className="py-16 text-center text-slate-500 font-bold animate-pulse">Cargando ventas...</div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-sm">
                     <thead>
                       <tr className="bg-slate-50">
                         {['#', 'Hora', 'Cliente', 'Tipo', 'Estado', 'Total', 'Acciones'].map(h => (
-                          <th key={h} className="px-5 py-3 text-xs font-black text-slate-400 tracking-wide border-b border-slate-100">{h}</th>
+                          <th key={h} className="px-5 py-3 text-xs font-black text-slate-500 tracking-wide border-b border-slate-100">{h}</th>
                         ))}
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-50">
                       {ventasFiltradas.length === 0 ? (
-                        <tr><td colSpan={7} className="py-20 text-center text-slate-300 font-black">No hay ventas registradas</td></tr>
+                        <tr><td colSpan={7} className="py-20 text-center text-slate-500 font-black">No hay ventas registradas</td></tr>
                       ) : ventasFiltradas.map(f => (
                         <React.Fragment key={f.id}>
                           <tr className={`hover:bg-slate-50/50 transition-colors cursor-pointer ${expandedFacturaId === f.id ? 'bg-slate-50' : ''}`}
@@ -2120,7 +2132,7 @@ export function FacturacionClient({
                             <td className="px-5 py-3 font-bold text-slate-600">{new Date(f.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</td>
                             <td className="px-5 py-3">
                               <p className="font-bold text-slate-900">{f.cliente_nombre}</p>
-                              <p className="text-xs text-slate-400 font-bold">{f.cliente_documento}</p>
+                              <p className="text-xs text-slate-500 font-bold">{f.cliente_documento}</p>
                             </td>
                             <td className="px-5 py-3">
                               <div className="flex flex-wrap gap-1">
@@ -2152,14 +2164,14 @@ export function FacturacionClient({
                             </td>
                             <td
                               className={`px-5 py-3 font-black text-base ${f.estado_pago === 'anulada'
-                                  ? 'text-slate-400 line-through'
+                                  ? 'text-slate-500 line-through'
                                   : 'text-slate-900'
                                 }`}
                             >
-                              ${Number(f.total).toLocaleString()}
+                              ${Number(f.total).toLocaleString('es-CO')}
                               {Number(f.total_devuelto || 0) > 0 && (
                                 <span className="block text-xs font-bold text-amber-700">
-                                  Devuelto ${Number(f.total_devuelto).toLocaleString()}
+                                  Devuelto ${Number(f.total_devuelto).toLocaleString('es-CO')}
                                 </span>
                               )}
                             </td>
@@ -2238,19 +2250,19 @@ export function FacturacionClient({
                                   )}
                                   {Number(f.total_devuelto || 0) > 0 && (
                                     <div className="mb-3 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-sm text-amber-800 font-bold">
-                                      El cliente devolvió productos por ${Number(f.total_devuelto).toLocaleString()}.
+                                      El cliente devolvió productos por ${Number(f.total_devuelto).toLocaleString('es-CO')}.
                                       {Number(f.total_devuelto) >= Number(f.total) ? ' La venta quedó devuelta por completo.' : ''}
                                     </div>
                                   )}
                                   {f.metodo_pago === 'mixto' && (
                                     <div className="mb-3 rounded-lg bg-indigo-50 border border-indigo-200 px-3 py-2 text-xs text-indigo-800 font-bold flex flex-wrap gap-3">
                                       <span>Desglose Pago Mixto:</span>
-                                      {Number(f.pago_efectivo || 0) > 0 && <span>Efectivo: ${Number(f.pago_efectivo).toLocaleString()}</span>}
-                                      {Number(f.pago_transferencia || 0) > 0 && <span>Transferencia: ${Number(f.pago_transferencia).toLocaleString()}</span>}
-                                      {Number(f.pago_tarjeta || 0) > 0 && <span>Tarjeta: ${Number(f.pago_tarjeta).toLocaleString()}</span>}
+                                      {Number(f.pago_efectivo || 0) > 0 && <span>Efectivo: ${Number(f.pago_efectivo).toLocaleString('es-CO')}</span>}
+                                      {Number(f.pago_transferencia || 0) > 0 && <span>Transferencia: ${Number(f.pago_transferencia).toLocaleString('es-CO')}</span>}
+                                      {Number(f.pago_tarjeta || 0) > 0 && <span>Tarjeta: ${Number(f.pago_tarjeta).toLocaleString('es-CO')}</span>}
                                     </div>
                                   )}
-                                  <h4 className="text-xs font-black text-slate-400 tracking-wide mb-3">Detalle de Productos</h4>
+                                  <h4 className="text-xs font-black text-slate-500 tracking-wide mb-3">Detalle de Productos</h4>
                                   <div className="space-y-2">
                                     {f.detalles?.map((d: any, idx: number) => (
                                       <div key={idx} className="flex justify-between items-center text-xs">
@@ -2260,7 +2272,7 @@ export function FacturacionClient({
                                           </span>
                                           <div>
                                             <p className="font-bold text-slate-900">{d.producto?.nombre}</p>
-                                            <p className="text-xs text-slate-400 font-bold">
+                                            <p className="text-xs text-slate-500 font-bold">
                                               {d.cantidad_cajas > 0 && `${d.cantidad_cajas} Caj `}
                                               {d.cantidad_blisters > 0 && `${d.cantidad_blisters} Blis `}
                                               {d.cantidad_unidades > 0 && `${d.cantidad_unidades} Und `}
@@ -2270,11 +2282,11 @@ export function FacturacionClient({
                                         <div className="text-right">
                                           {f.descuento_porcentaje > 0 ? (
                                             <>
-                                              <p className="text-xs text-slate-400 line-through font-bold">${Number(d.precio_unitario / (1 - (f.descuento_porcentaje / 100))).toLocaleString()}</p>
-                                              <p className="font-black text-emerald-600">${Number(d.precio_unitario).toLocaleString()} <span className="bg-rose-100 text-rose-600 text-xs px-1 rounded ml-1 tracking-tight">-{f.descuento_porcentaje}%</span></p>
+                                              <p className="text-xs text-slate-500 line-through font-bold">${Number(d.precio_unitario / (1 - (f.descuento_porcentaje / 100))).toLocaleString('es-CO')}</p>
+                                              <p className="font-black text-emerald-600">${Number(d.precio_unitario).toLocaleString('es-CO')} <span className="bg-rose-100 text-rose-600 text-xs px-1 rounded ml-1 tracking-tight">-{f.descuento_porcentaje}%</span></p>
                                             </>
                                           ) : (
-                                            <p className="font-black text-slate-900">${Number(d.precio_unitario).toLocaleString()}</p>
+                                            <p className="font-black text-slate-900">${Number(d.precio_unitario).toLocaleString('es-CO')}</p>
                                           )}
                                         </div>
                                       </div>
@@ -2297,26 +2309,31 @@ export function FacturacionClient({
             <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
               <div className="px-5 py-4 border-b border-slate-100">
                 <h2 className="text-base font-black text-slate-900">Cartera de Créditos (Distribuidora)</h2>
-                <p className="text-xs text-slate-400 font-bold">Ventas a crédito pendientes de cobro</p>
+                <p className="text-xs text-slate-500 font-bold">Ventas a crédito pendientes de cobro</p>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead>
                     <tr className="bg-slate-50">
                       {['Factura', 'Cliente', 'Vencimiento', 'Estado', 'Saldo', 'Acción'].map(h => (
-                        <th key={h} className="px-5 py-3 text-xs font-black text-slate-400 tracking-wide border-b border-slate-100">{h}</th>
+                        <th key={h} className="px-5 py-3 text-xs font-black text-slate-500 tracking-wide border-b border-slate-100">{h}</th>
                       ))}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-50">
                     {carteraPendiente.length === 0 ? (
-                      <tr><td colSpan={6} className="py-20 text-center text-slate-300 font-black">No hay créditos pendientes</td></tr>
+                      <tr><td colSpan={6} className="py-20 text-center text-slate-500 font-black">No hay créditos pendientes</td></tr>
                     ) : (
                       carteraPendiente.map(f => {
-                        const esVencido = f.estado_plazo === 'vencido' || (f.fecha_vencimiento ? new Date(f.fecha_vencimiento) < new Date() : false)
+                        // fecha_vencimiento es DATE: se compara como texto con el día de Bogotá.
+                        // new Date('2026-12-15') es medianoche UTC y en Colombia se veía un día antes.
+                        const hoyBogota = getBogotaDateString()
+                        const esVencido = f.estado_plazo
+                          ? f.estado_plazo === 'vencido'
+                          : Boolean(f.fecha_vencimiento) && String(f.fecha_vencimiento) < hoyBogota
                         const diasRestantes = typeof f.dias_restantes === 'number'
                           ? f.dias_restantes
-                          : Math.ceil((new Date(f.fecha_vencimiento).getTime() - new Date().getTime()) / (1000 * 3600 * 24))
+                          : f.fecha_vencimiento ? diasEntreFechas(hoyBogota, String(f.fecha_vencimiento)) : 0
                         const totalConDescuento = Number(f.total_con_descuento ?? f.total ?? 0)
                         const totalSinDescuento = Number(f.total_sin_descuento ?? (totalConDescuento + Number(f.descuento_monto || 0)))
 
@@ -2325,19 +2342,19 @@ export function FacturacionClient({
                             <td className="px-5 py-3 font-black text-indigo-600">{formatFacturaNum(f.numero)}</td>
                             <td className="px-5 py-3">
                               <p className="font-bold text-slate-900">{f.cliente_nombre}</p>
-                              <p className="text-xs text-slate-400 font-bold">OC: {f.orden_compra || 'N/A'}</p>
+                              <p className="text-xs text-slate-500 font-bold">OC: {f.orden_compra || 'N/A'}</p>
                             </td>
                             <td className="px-5 py-3">
                               <p className={`font-bold ${esVencido ? 'text-rose-600' : 'text-slate-600'}`}>
-                                {f.fecha_vencimiento ? new Date(f.fecha_vencimiento).toLocaleDateString() : '-'}
+                                {f.fecha_vencimiento ? formatDateOnlyEsCO(String(f.fecha_vencimiento)) : '-'}
                               </p>
-                              <p className="text-xs text-slate-400 font-bold">
-                                {esVencido ? `⚠️ Vencido hace ${Math.abs(diasRestantes)}d` : `✅ Vence en ${Math.max(0, diasRestantes)}d`}
+                              <p className={`text-xs font-bold ${esVencido ? 'text-rose-600' : 'text-slate-500'}`}>
+                                {f.fecha_vencimiento ? textoPlazo(diasRestantes) : 'Sin fecha de pago'}
                               </p>
                             </td>
                             <td className="px-5 py-3">
                               <span className={`inline-block px-2 py-0.5 rounded text-xs font-black uppercase ${esVencido ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}`}>
-                                {esVencido ? 'EXPIRADO' : 'PRONTO PAGO'}
+                                {esVencido ? 'VENCIDO' : 'PRONTO PAGO'}
                               </span>
                             </td>
                             <td className="px-5 py-3">
@@ -2347,7 +2364,7 @@ export function FacturacionClient({
                                   {Number(f.monto_abonado || 0) > 0 && (
                                     <span className="text-xs text-indigo-600 font-bold">Abonado: {formatCurrency(f.monto_abonado)}</span>
                                   )}
-                                  <span className="text-xs text-slate-400 line-through font-bold">Base: {formatCurrency(totalConDescuento)}</span>
+                                  <span className="text-xs text-slate-500 line-through font-bold">Base: {formatCurrency(totalConDescuento)}</span>
                                 </div>
                               ) : (
                                 <div className="flex flex-col">
@@ -2467,35 +2484,35 @@ export function FacturacionClient({
               <div className="w-full bg-slate-50 rounded-2xl p-5 mb-6 border border-slate-100 space-y-3">
                 <div className="flex justify-between items-center text-sm">
                   <span className="text-slate-500 font-bold">Fondo Base (Apertura)</span>
-                  <span className="font-black text-slate-900">${Number(cajaAbierta.monto_apertura).toLocaleString()}</span>
+                  <span className="font-black text-slate-900">${Number(cajaAbierta.monto_apertura).toLocaleString('es-CO')}</span>
                 </div>
                 <div className="flex justify-between items-center text-sm">
                   <span className="text-slate-500 font-bold">Ventas en Efectivo</span>
-                  <span className="font-black text-emerald-600">+ ${ventasEfectivoCaja.toLocaleString()}</span>
+                  <span className="font-black text-emerald-600">+ ${ventasEfectivoCaja.toLocaleString('es-CO')}</span>
                 </div>
                 {totalAbonosEfectivoSesion > 0 && (
                   <div className="flex justify-between items-center text-sm">
                     <span className="text-slate-500 font-bold">Abonos Cartera Efectivo</span>
-                    <span className="font-black text-emerald-600">+ ${totalAbonosEfectivoSesion.toLocaleString()}</span>
+                    <span className="font-black text-emerald-600">+ ${totalAbonosEfectivoSesion.toLocaleString('es-CO')}</span>
                   </div>
                 )}
                 <div className="flex justify-between items-center text-sm">
                   <span className="text-slate-500 font-bold">Gastos en Efectivo</span>
-                  <span className="font-black text-rose-600">- ${totalGastosSesion.toLocaleString()}</span>
+                  <span className="font-black text-rose-600">- ${totalGastosSesion.toLocaleString('es-CO')}</span>
                 </div>
                 <div className="flex justify-between items-center text-sm">
                   <span className="text-slate-500 font-bold">Compras en Efectivo</span>
-                  <span className="font-black text-rose-600">- ${totalComprasEfectivoSesion.toLocaleString()}</span>
+                  <span className="font-black text-rose-600">- ${totalComprasEfectivoSesion.toLocaleString('es-CO')}</span>
                 </div>
                 {devolucionesKpi.efectivo > 0 && (
                   <div className="flex justify-between items-center text-sm">
                     <span className="text-slate-500 font-bold">Devoluciones en Efectivo</span>
-                    <span className="font-black text-rose-600">- ${devolucionesKpi.efectivo.toLocaleString()}</span>
+                    <span className="font-black text-rose-600">- ${devolucionesKpi.efectivo.toLocaleString('es-CO')}</span>
                   </div>
                 )}
                 <div className="pt-3 border-t border-slate-200 flex justify-between items-center">
                   <span className="text-slate-900 font-black uppercase text-xs">Total Esperado en Gaveta</span>
-                  <span className="font-black text-xl text-indigo-600">${totalEsperadoCaja.toLocaleString()}</span>
+                  <span className="font-black text-xl text-indigo-600">${totalEsperadoCaja.toLocaleString('es-CO')}</span>
                 </div>
               </div>
             ) : (
@@ -2505,15 +2522,17 @@ export function FacturacionClient({
             )}
 
             <div className="w-full relative mb-6">
-              <label className="text-xs font-black text-slate-400 tracking-wide mb-2 block">Efectivo Físico en Gaveta</label>
-              <span className="absolute left-4 top-[38px] text-slate-400 font-black text-lg">$</span>
-              <input
-                type="text"
-                value={efectivoCierreManual ? Number(efectivoCierreManual.replace(/\D/g, '')).toLocaleString() : ''}
-                onChange={e => setEfectivoCierreManual(e.target.value.replace(/\D/g, ''))}
-                className="w-full pl-10 pr-6 py-4 bg-white border-2 border-slate-200 focus:border-rose-500 rounded-2xl font-black text-2xl text-slate-900 text-right outline-none transition-all shadow-inner"
-                placeholder="0"
-              />
+              <label htmlFor="efectivo-cierre" className="text-sm font-black text-slate-600 tracking-wide mb-2 block">Efectivo contado en el cajón</label>
+              <div className="relative">
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 font-black text-lg">$</span>
+                <CampoPesos
+                  id="efectivo-cierre"
+                  valor={efectivoCierreManual}
+                  alCambiar={(v) => setEfectivoCierreManual(textoMonto(v))}
+                  className="w-full pl-10 pr-6 py-4 bg-white border-2 border-slate-200 focus:border-rose-500 rounded-2xl font-black text-2xl text-slate-900 text-right outline-none transition-all shadow-inner"
+                  placeholder="0"
+                />
+              </div>
             </div>
 
             <div className="flex gap-3 w-full">
@@ -2549,7 +2568,7 @@ export function FacturacionClient({
               </div>
               <button
                 onClick={() => setCancelingFactura(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"
+                className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -2563,7 +2582,7 @@ export function FacturacionClient({
               <p>
                 <span className="font-bold text-slate-500">Total:</span>{' '}
                 <span className="font-black text-slate-800">
-                  ${Number(cancelingFactura.total).toLocaleString()}
+                  ${Number(cancelingFactura.total).toLocaleString('es-CO')}
                 </span>
               </p>
             </div>
@@ -2633,7 +2652,7 @@ export function FacturacionClient({
               </div>
               <button
                 onClick={() => setEquivalentesSource(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"
+                className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -2746,7 +2765,7 @@ export function FacturacionClient({
               </div>
               <button
                 onClick={() => setPayingAbonoFactura(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"
+                className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -2754,16 +2773,21 @@ export function FacturacionClient({
 
             <div className="space-y-3">
               <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-600 block">Monto a abonar *</label>
-                <input
-                  type="number"
-                  min={1}
-                  max={payingAbonoFactura.saldo_calc}
-                  step="1"
-                  value={abonoMonto}
-                  onChange={(e) => setAbonoMonto(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-black outline-none focus:border-indigo-500"
-                />
+                <label htmlFor="abono-monto" className="text-sm font-bold text-slate-700 block">Monto a abonar *</label>
+                <div className="relative">
+                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 font-black">$</span>
+                  <CampoPesos
+                    id="abono-monto"
+                    valor={abonoMonto}
+                    alCambiar={(v) => setAbonoMonto(textoMonto(v))}
+                    className="w-full pl-8 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base font-black outline-none focus:border-indigo-500"
+                  />
+                </div>
+                {Number(abonoMonto) > Number(payingAbonoFactura.saldo_calc) + 0.01 && (
+                  <p className="text-xs font-bold text-rose-600">
+                    El abono supera el saldo pendiente ({formatCurrency(payingAbonoFactura.saldo_calc)}).
+                  </p>
+                )}
               </div>
 
               <div className="space-y-1">

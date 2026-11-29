@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { FileDown, Info, Search } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '@/lib/toast'
 import { createClient } from '@/lib/supabase/client'
 import { mensajeErrorBD } from '@/lib/errors'
 import { getBogotaDateString } from '@/lib/date/bogota'
@@ -181,7 +181,7 @@ export function GananciasTab() {
       {resultado?.error && !cargando && (
         <p className="rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm font-bold text-rose-700">{resultado.error}</p>
       )}
-      {cargando && <p className="text-sm font-bold text-slate-400 animate-pulse">Calculando ganancias...</p>}
+      {cargando && <p className="text-sm font-bold text-slate-500 animate-pulse">Calculando ganancias...</p>}
 
       {datos && !cargando && (
         <>
@@ -190,7 +190,7 @@ export function GananciasTab() {
               <div key={c.titulo} className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
                 <p className="text-sm font-black text-slate-500">{c.titulo}</p>
                 <p className={`mt-1 text-2xl font-black tracking-tight ${c.color}`}>{formatCurrency(c.valor)}</p>
-                <p className="mt-1 text-xs font-semibold text-slate-400">{c.nota}</p>
+                <p className="mt-1 text-xs font-semibold text-slate-500">{c.nota}</p>
               </div>
             ))}
           </div>
@@ -273,7 +273,7 @@ export function GananciasTab() {
                   ))}
                   {productos.length === 0 && (
                     <tr>
-                      <td colSpan={6} className="px-5 py-12 text-center font-bold text-slate-400">
+                      <td colSpan={6} className="px-5 py-12 text-center font-bold text-slate-500">
                         No hay ventas en este periodo.
                       </td>
                     </tr>

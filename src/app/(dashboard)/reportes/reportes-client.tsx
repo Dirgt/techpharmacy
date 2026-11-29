@@ -15,7 +15,7 @@ import {
   FileDown,
   Search,
 } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '@/lib/toast'
 import { IngresosGastosChart } from '@/components/reportes/ingresos-gastos-chart'
 import { TopProductosChart } from '@/components/reportes/top-productos-chart'
 import { GananciasTab } from '@/components/reportes/ganancias-tab'
@@ -212,7 +212,7 @@ export default function ReportesClient({
       const rows = res.data.map((f) =>
         [
           f.numero,
-          f.created_at ? new Date(f.created_at).toLocaleString() : '',
+          f.created_at ? new Date(f.created_at).toLocaleString('es-CO') : '',
           `"${(f.cliente_nombre || '').replace(/"/g, '""')}"`,
           `"${(f.cliente_documento || '').replace(/"/g, '""')}"`,
           f.tipo_venta || '',
@@ -387,7 +387,7 @@ export default function ReportesClient({
 
             <div className="bg-white rounded-3xl p-6 border border-slate-100 shadow-xl flex flex-col gap-4 relative overflow-hidden">
               <div className="flex justify-between items-center">
-                <span className="text-slate-400 font-black uppercase tracking-wider text-xs">
+                <span className="text-slate-500 font-black uppercase tracking-wider text-xs">
                   P&L Neto (Ganancia del Día)
                 </span>
                 <div
@@ -524,7 +524,7 @@ export default function ReportesClient({
                 {chartData && chartData.length > 0 ? (
                   <IngresosGastosChart data={chartData} />
                 ) : (
-                  <div className="flex h-full flex-col items-center justify-center text-slate-300 border-2 border-dashed border-slate-50 rounded-2xl">
+                  <div className="flex h-full flex-col items-center justify-center text-slate-500 border-2 border-dashed border-slate-50 rounded-2xl">
                     <p className="font-bold">No hay datos suficientes</p>
                   </div>
                 )}
@@ -543,7 +543,7 @@ export default function ReportesClient({
                 {topData && topData.length > 0 ? (
                   <TopProductosChart data={topData} />
                 ) : (
-                  <div className="flex h-full flex-col items-center justify-center text-slate-300 border-2 border-dashed border-slate-50 rounded-2xl">
+                  <div className="flex h-full flex-col items-center justify-center text-slate-500 border-2 border-dashed border-slate-50 rounded-2xl">
                     <p className="font-bold">No hay ventas registradas</p>
                   </div>
                 )}
@@ -559,13 +559,13 @@ export default function ReportesClient({
         <div className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="bg-white rounded-2xl border border-slate-100 p-5 shadow-sm">
-              <p className="text-[11px] font-black uppercase tracking-wider text-slate-400">
+              <p className="text-xs font-black uppercase tracking-wider text-slate-500">
                 Turnos Registrados
               </p>
               <p className="text-2xl font-black text-slate-900 mt-1">{historialCajas.length}</p>
             </div>
             <div className="bg-emerald-50/70 rounded-2xl border border-emerald-200 p-5 shadow-sm">
-              <p className="text-[11px] font-black uppercase tracking-wider text-emerald-700">
+              <p className="text-xs font-black uppercase tracking-wider text-emerald-700">
                 Total Sobrantes
               </p>
               <p className="text-2xl font-black text-emerald-800 mt-1">
@@ -578,7 +578,7 @@ export default function ReportesClient({
               </p>
             </div>
             <div className="bg-rose-50/70 rounded-2xl border border-rose-200 p-5 shadow-sm">
-              <p className="text-[11px] font-black uppercase tracking-wider text-rose-700">
+              <p className="text-xs font-black uppercase tracking-wider text-rose-700">
                 Total Faltantes
               </p>
               <p className="text-2xl font-black text-rose-800 mt-1">
@@ -622,8 +622,8 @@ export default function ReportesClient({
                   const rows = historialCajas.map((c) =>
                     [
                       c.estado || '',
-                      c.fecha_apertura ? new Date(c.fecha_apertura).toLocaleString() : '',
-                      c.fecha_cierre ? new Date(c.fecha_cierre).toLocaleString() : '',
+                      c.fecha_apertura ? new Date(c.fecha_apertura).toLocaleString('es-CO') : '',
+                      c.fecha_cierre ? new Date(c.fecha_cierre).toLocaleString('es-CO') : '',
                       `"${c.abierto_por_nombre.replace(/"/g, '""')}"`,
                       `"${(c.cerrado_por_nombre || '').replace(/"/g, '""')}"`,
                       c.monto_apertura,
@@ -647,7 +647,7 @@ export default function ReportesClient({
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-sm text-left">
-                <thead className="bg-slate-50 border-b border-slate-100 text-[11px] font-black text-slate-400 uppercase tracking-wider">
+                <thead className="bg-slate-50 border-b border-slate-100 text-xs font-black text-slate-500 uppercase tracking-wider">
                   <tr>
                     <th className="px-6 py-4">Apertura / Cierre</th>
                     <th className="px-6 py-4">Responsable</th>
@@ -666,18 +666,18 @@ export default function ReportesClient({
                       <tr key={c.id} className="hover:bg-slate-50/70">
                         <td className="px-6 py-4 text-xs text-slate-600">
                           <p className="font-bold text-slate-800">
-                            {c.fecha_apertura ? new Date(c.fecha_apertura).toLocaleString() : '-'}
+                            {c.fecha_apertura ? new Date(c.fecha_apertura).toLocaleString('es-CO') : '-'}
                           </p>
-                          <p className="text-slate-400">
+                          <p className="text-slate-500">
                             {c.fecha_cierre
-                              ? `Cierre: ${new Date(c.fecha_cierre).toLocaleString()}`
+                              ? `Cierre: ${new Date(c.fecha_cierre).toLocaleString('es-CO')}`
                               : 'Turno en curso'}
                           </p>
                         </td>
                         <td className="px-6 py-4 text-xs">
                           <p className="font-bold text-slate-900">{c.abierto_por_nombre}</p>
                           {c.cerrado_por_nombre && c.cerrado_por_nombre !== c.abierto_por_nombre && (
-                            <p className="text-slate-400">Cerró: {c.cerrado_por_nombre}</p>
+                            <p className="text-slate-500">Cerró: {c.cerrado_por_nombre}</p>
                           )}
                         </td>
                         <td className="px-6 py-4 text-right font-semibold text-slate-700">
@@ -707,12 +707,12 @@ export default function ReportesClient({
                                   : `-${formatCurrency(Math.abs(diff))} Faltante`}
                             </span>
                           ) : (
-                            <span className="text-xs text-slate-400">-</span>
+                            <span className="text-xs text-slate-500">-</span>
                           )}
                         </td>
                         <td className="px-6 py-4 text-center">
                           <span
-                            className={`inline-flex px-2.5 py-1 rounded-full text-[10px] font-black uppercase ${
+                            className={`inline-flex px-2.5 py-1 rounded-full text-xs font-black uppercase ${
                               isClosed
                                 ? 'bg-slate-100 text-slate-700'
                                 : 'bg-emerald-100 text-emerald-700'
@@ -726,7 +726,7 @@ export default function ReportesClient({
                   })}
                   {historialCajas.length === 0 && (
                     <tr>
-                      <td colSpan={7} className="px-6 py-12 text-center text-slate-400 font-bold">
+                      <td colSpan={7} className="px-6 py-12 text-center text-slate-500 font-bold">
                         Aún no hay sesiones de caja registradas.
                       </td>
                     </tr>
@@ -760,7 +760,7 @@ export default function ReportesClient({
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">
-              <thead className="bg-slate-50 border-b border-slate-100 text-[11px] font-black text-slate-400 uppercase tracking-wider">
+              <thead className="bg-slate-50 border-b border-slate-100 text-xs font-black text-slate-500 uppercase tracking-wider">
                 <tr>
                   <th className="px-6 py-4">Producto</th>
                   <th className="px-6 py-4">Laboratorio</th>
@@ -775,7 +775,7 @@ export default function ReportesClient({
                   <tr key={item.producto_id} className="hover:bg-slate-50/70">
                     <td className="px-6 py-4">
                       <p className="font-bold text-slate-900">{item.nombre}</p>
-                      <p className="text-xs text-slate-400">
+                      <p className="text-xs text-slate-500">
                         {item.codigo}
                         {item.principio_activo ? ` • ${item.principio_activo}` : ''}
                       </p>
@@ -807,7 +807,7 @@ export default function ReportesClient({
                 ))}
                 {pedidoSugerido.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="px-6 py-12 text-center text-slate-400 font-bold">
+                    <td colSpan={6} className="px-6 py-12 text-center text-slate-500 font-bold">
                       Todo tu inventario tiene cobertura suficiente para los próximos 30 días.
                     </td>
                   </tr>
@@ -834,7 +834,7 @@ export default function ReportesClient({
           <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-sm text-left">
-                <thead className="bg-slate-50 border-b border-slate-100 text-[11px] font-black text-slate-400 uppercase tracking-wider">
+                <thead className="bg-slate-50 border-b border-slate-100 text-xs font-black text-slate-500 uppercase tracking-wider">
                   <tr>
                     <th className="px-6 py-4">Fecha</th>
                     <th className="px-6 py-4">Usuario</th>
@@ -846,11 +846,11 @@ export default function ReportesClient({
                   {filteredLogs.map((log) => (
                     <tr key={log.id} className="hover:bg-slate-50/70">
                       <td className="px-6 py-4 text-xs text-slate-500 whitespace-nowrap">
-                        {log.created_at ? new Date(log.created_at).toLocaleString() : '-'}
+                        {log.created_at ? new Date(log.created_at).toLocaleString('es-CO') : '-'}
                       </td>
                       <td className="px-6 py-4 font-bold text-slate-800">{log.usuario_nombre}</td>
                       <td className="px-6 py-4">
-                        <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-[10px] font-black uppercase">
+                        <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-black uppercase">
                           {log.accion}
                         </span>
                       </td>
@@ -859,7 +859,7 @@ export default function ReportesClient({
                   ))}
                   {filteredLogs.length === 0 && (
                     <tr>
-                      <td colSpan={4} className="px-6 py-12 text-center text-slate-400 font-bold">
+                      <td colSpan={4} className="px-6 py-12 text-center text-slate-500 font-bold">
                         No hay eventos de auditoría registrados.
                       </td>
                     </tr>

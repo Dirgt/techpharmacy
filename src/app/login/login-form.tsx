@@ -35,10 +35,12 @@ export function LoginForm({
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(initialError)
   const [showPassword, setShowPassword] = useState(false)
+  const [ayudaClave, setAyudaClave] = useState(false)
   const tenantSuspension = tenant ? isTenantSuspended(tenant) : { suspended: false, reason: null }
 
   useEffect(() => {
     router.prefetch('/dashboard')
+    router.prefetch('/facturas')
     router.prefetch('/droguerias')
   }, [router])
 
@@ -77,7 +79,7 @@ export function LoginForm({
           <div className="pointer-events-none absolute -bottom-16 -left-10 h-44 w-44 rounded-full bg-amber-300/20 blur-2xl" />
 
           <div className="relative space-y-4">
-            <div className="inline-flex items-center gap-2 rounded-full bg-white/20 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-white backdrop-blur-sm">
+            <div className="inline-flex items-center gap-2 rounded-full bg-white/20 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-white backdrop-blur-sm">
               {tenant ? (
                 <Building2 className="h-3.5 w-3.5" />
               ) : (
@@ -105,7 +107,7 @@ export function LoginForm({
               </div>
               <div className="min-w-0">
                 <p className="text-xs font-black tracking-tight">Mostrador Ágil POS</p>
-                <p className="text-[11px] text-emerald-50/90 truncate">
+                <p className="text-xs text-emerald-50/90 truncate">
                   Facturación rápida, tirilla y WhatsApp
                 </p>
               </div>
@@ -117,7 +119,7 @@ export function LoginForm({
               </div>
               <div className="min-w-0">
                 <p className="text-xs font-black tracking-tight">Inventario & Vencimientos</p>
-                <p className="text-[11px] text-emerald-50/90 truncate">
+                <p className="text-xs text-emerald-50/90 truncate">
                   Control por cajas, blísters, unidades y lotes
                 </p>
               </div>
@@ -129,7 +131,7 @@ export function LoginForm({
               </div>
               <div className="min-w-0">
                 <p className="text-xs font-black tracking-tight">Atención Segura</p>
-                <p className="text-[11px] text-emerald-50/90 truncate">
+                <p className="text-xs text-emerald-50/90 truncate">
                   Alertas de fórmula médica y equivalentes
                 </p>
               </div>
@@ -153,14 +155,14 @@ export function LoginForm({
               <p className="truncate text-lg font-black tracking-tight text-slate-900">
                 {tenant ? tenant.nombre : 'TechPharmacy'}
               </p>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-600">
+              <p className="text-xs font-bold uppercase tracking-wider text-emerald-600">
                 {tenant ? 'Portal de Droguería' : 'Sistema Farmacéutico POS'}
               </p>
             </div>
           </div>
 
           <div className="space-y-2 mb-6">
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-700">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
               <Sparkles className="h-3.5 w-3.5 text-emerald-500" />
               <span>¡Bienvenido de nuevo!</span>
             </div>
@@ -191,8 +193,8 @@ export function LoginForm({
             )}
 
             <div className="space-y-1.5">
-              <Label htmlFor="email" className="text-xs font-bold uppercase tracking-wider text-slate-600">
-                Correo Electrónico
+              <Label htmlFor="email" className="text-sm font-bold text-slate-700">
+                Correo electrónico
               </Label>
               <div className="relative">
                 <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-600" />
@@ -209,7 +211,7 @@ export function LoginForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="password" className="text-xs font-bold uppercase tracking-wider text-slate-600">
+              <Label htmlFor="password" className="text-sm font-bold text-slate-700">
                 Contraseña
               </Label>
               <div className="relative">
@@ -227,11 +229,30 @@ export function LoginForm({
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 transition-colors hover:bg-emerald-50 hover:text-emerald-700"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-500 transition-colors hover:bg-emerald-50 hover:text-emerald-700"
                 >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                 </button>
               </div>
+              <button
+                type="button"
+                onClick={() => setAyudaClave((v) => !v)}
+                aria-expanded={ayudaClave}
+                aria-controls="ayuda-clave"
+                className="pt-1 text-sm font-bold text-emerald-700 hover:text-emerald-800 hover:underline"
+              >
+                ¿Olvidaste tu contraseña?
+              </button>
+              {ayudaClave && (
+                <div
+                  id="ayuda-clave"
+                  className="rounded-2xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm leading-relaxed text-emerald-900"
+                >
+                  Pídele al administrador de tu droguería que te asigne una nueva en{' '}
+                  <strong>Usuarios</strong>. Si tú eres el administrador, comunícate con el soporte
+                  de TechPharmacy para restablecerla.
+                </div>
+              )}
             </div>
 
             <div className="pt-2">
@@ -255,7 +276,7 @@ export function LoginForm({
             </div>
           </form>
 
-          <div className="mt-6 flex items-center justify-center gap-2 border-t border-slate-100 pt-4 text-xs text-slate-400">
+          <div className="mt-6 flex items-center justify-center gap-2 border-t border-slate-100 pt-4 text-xs text-slate-500">
             <ShieldCheck className="h-4 w-4 text-emerald-500" />
             <span>Acceso seguro y protegido para tu equipo farmacéutico</span>
           </div>

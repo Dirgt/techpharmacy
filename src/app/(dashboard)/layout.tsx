@@ -91,7 +91,7 @@ export default async function DashboardLayout({
                 {userName}
               </span>
               <span
-                className={`inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full border ${
+                className={`inline-flex items-center gap-1 text-xs font-black uppercase tracking-wider px-2 py-0.5 rounded-full border ${
                   isSuperAdmin
                     ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
                     : 'bg-white text-slate-600 border-slate-200'
@@ -116,7 +116,7 @@ export default async function DashboardLayout({
           </div>
         </main>
       </div>
-      <Toaster position="top-right" richColors theme="light" />
+      <Toaster richColors theme="light" />
     </div>
   )
 }

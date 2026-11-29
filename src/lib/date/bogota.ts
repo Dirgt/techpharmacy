@@ -55,3 +55,37 @@ export function formatDateOnlyEsCO(dateOnly: string): string {
     day: '2-digit',
   }).format(new Date(year, month - 1, day))
 }
+
+// Fechas sin hora ("2026-12-15", columnas DATE). No se pasan por new Date(texto):
+// eso las toma como medianoche UTC y en Colombia (UTC-5) se muestran un día antes.
+
+const FECHA_SOLO_DIA = /^(\d{4})-(\d{2})-(\d{2})/
+const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
+
+/** "2026-12-15" → "15 dic 2026". Vacío o inválido → ''. */
+export function formatearFechaCorta(dateOnly: string | null | undefined): string {
+  const m = FECHA_SOLO_DIA.exec(dateOnly || '')
+  if (!m) return ''
+  const mes = MESES_CORTOS[Number(m[2]) - 1]
+  return mes ? `${m[3]} ${mes} ${m[1]}` : ''
+}
+
+/** Días de `desde` a `hasta` (fechas sin hora); negativo si `hasta` ya pasó. */
+export function diasEntreFechas(desde: string, hasta: string): number {
+  const utc = (fecha: string) => {
+    const [y, mo, d] = fecha.slice(0, 10).split('-').map(Number)
+    return Date.UTC(y, mo - 1, d)
+  }
+  return Math.round((utc(hasta) - utc(desde)) / 86_400_000)
+}
+
+/** Texto del plazo de un crédito según los días que faltan (negativo = vencido). */
+export function textoPlazo(dias: number): string {
+  if (dias < 0) {
+    const n = Math.abs(dias)
+    return `Venció hace ${n} ${n === 1 ? 'día' : 'días'}`
+  }
+  if (dias === 0) return 'Vence hoy'
+  if (dias === 1) return 'Vence mañana'
+  return `Vence en ${dias} días`
+}
