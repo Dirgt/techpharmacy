@@ -23,6 +23,7 @@ import {
 import { logout } from '@/app/actions/auth'
 import { limpiarCatalogoLocal } from '@/lib/catalogo/store'
 import { borrarTodasLasVentasEnEspera } from '@/lib/pos/ventas-en-espera'
+import { invalidarAvisoPlanillaCache } from '@/components/calidad/aviso-planilla'
 
 const tenantNavigation = [
   { name: 'Inicio', href: '/dashboard', icon: LayoutDashboard, adminOnly: false },
@@ -94,7 +95,6 @@ function SidebarInner({
       <div className="flex h-16 items-center px-6 border-b border-slate-100 bg-slate-50/30">
         <Link
           href={isSuperAdmin && !hasActiveTenant ? '/droguerias' : '/dashboard'}
-          prefetch={false}
           onClick={onNavigate}
           className="flex items-center gap-3 group min-w-0"
         >
@@ -140,7 +140,6 @@ function SidebarInner({
                 <Link
                   key={item.name}
                   href={item.href}
-                  prefetch={false}
                   onClick={(e) => {
                     if (pathname === '/droguerias') {
                       e.preventDefault()
@@ -186,7 +185,6 @@ function SidebarInner({
                 <Link
                   key={item.name}
                   href={item.href}
-                  prefetch={false}
                   onClick={onNavigate}
                   className={cn(
                     'flex items-center gap-3 px-4 py-3 text-sm font-bold rounded-2xl transition-all duration-200 group',
@@ -213,7 +211,6 @@ function SidebarInner({
       <div className="p-4 border-t border-slate-100 bg-slate-50/30 space-y-2">
         <Link
           href="/configuracion"
-          prefetch={false}
           onClick={onNavigate}
           className={cn(
             'flex w-full items-center gap-3 px-4 py-3 text-sm font-bold rounded-2xl transition-all duration-200',
@@ -240,6 +237,7 @@ function SidebarInner({
           onClick={async () => {
             // No deja el catálogo ni carritos en espera (con datos de clientes) en el equipo.
             borrarTodasLasVentasEnEspera(window.localStorage)
+            invalidarAvisoPlanillaCache()
             await limpiarCatalogoLocal().catch(() => undefined)
             await logout()
           }}

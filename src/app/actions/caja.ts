@@ -13,25 +13,26 @@ const MoneySchema = z.number().finite().min(0).max(999_999_999_999)
 const UuidSchema = z.string().uuid()
 
 export const getSesionCajaAbierta = cache(async () => {
-  const auth = await requireActiveUser()
-  if (!auth.ok || !auth.profile.drogueria_id) return null
-
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('caja_sesiones')
-    .select('*')
-    .eq('drogueria_id', auth.profile.drogueria_id)
-    .in('estado', ['abierto', 'abierta'])
-    .order('fecha_apertura', { ascending: false })
-    .limit(1)
-    .maybeSingle()
+  const [auth, { data, error }] = await Promise.all([
+    requireActiveUser(),
+    supabase
+      .from('caja_sesiones')
+      .select('*')
+      .in('estado', ['abierto', 'abierta'])
+      .order('fecha_apertura', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ])
+
+  if (!auth.ok || !auth.profile.drogueria_id) return null
 
   if (error) {
     console.error('Error consultando la caja abierta:', error)
     return null
   }
 
-  return data || null
+  return data && data.drogueria_id === auth.profile.drogueria_id ? data : null
 })
 
 export async function abrirCaja(montoApertura: number) {

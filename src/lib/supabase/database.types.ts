@@ -1776,6 +1776,7 @@ export type Database = {
           volumen_facturado: number
         }[]
       }
+      pos_estado_caja: { Args: { p_caja_id?: string }; Returns: Json }
       pos_precio_venta: {
         Args: { p_costo: number; p_margen: number }
         Returns: number

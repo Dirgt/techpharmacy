@@ -63,18 +63,20 @@ export async function getAuditoria(inventarioId: string) {
  * Obtiene la lista de laboratorios para el formulario
  */
 export async function getLaboratorios() {
-  const auth = await requireActiveUser()
-  if (!auth.ok) return []
-
   const supabase = await createClient()
-  const { data, error } = await fetchAllPages((from, to) =>
-    supabase
-      .from('laboratorios')
-      .select('*')
-      .order('nombre', { ascending: true })
-      .order('id', { ascending: true })
-      .range(from, to)
-  )
+  const [auth, { data, error }] = await Promise.all([
+    requireActiveUser(),
+    fetchAllPages((from, to) =>
+      supabase
+        .from('laboratorios')
+        .select('*')
+        .order('nombre', { ascending: true })
+        .order('id', { ascending: true })
+        .range(from, to)
+    ),
+  ])
+
+  if (!auth.ok) return []
 
   if (error) {
     console.error('Error consultando laboratorios:', error)

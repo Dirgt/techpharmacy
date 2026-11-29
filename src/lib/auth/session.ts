@@ -1,5 +1,6 @@
 import { cache } from 'react'
 import { createClient } from '@/lib/supabase/server'
+import { getVerifiedClaims } from '@/lib/supabase/jwks-cache'
 import { isTenantSuspended } from '@/lib/tenant/domain'
 
 export type UserDrogueria = {
@@ -32,7 +33,7 @@ export type UserProfile = {
 
 export const getCurrentUserWithProfile = cache(async () => {
   const supabase = await createClient()
-  const { data: claimsData } = await supabase.auth.getClaims()
+  const { data: claimsData } = await getVerifiedClaims(supabase)
   const claims = claimsData?.claims as { sub?: string; email?: string } | undefined
   const userId = claims?.sub
 

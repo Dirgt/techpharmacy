@@ -575,7 +575,7 @@ export function DashboardClient({
 
             {/* Estado de Caja e indicadores rápidos en vivo */}
             <div className="flex flex-wrap items-center gap-2.5 pt-1">
-              <Link prefetch={false}
+              <Link
                 href="/facturas"
                 className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-1.5 text-xs font-black transition-colors ${
                   effectiveCaja.abierta
@@ -616,7 +616,7 @@ export function DashboardClient({
               </button>
             )}
 
-            <Link prefetch={false}
+            <Link
               href="/inventario"
               className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-xs sm:text-sm font-bold text-white backdrop-blur-sm transition-all hover:bg-white/20"
             >
@@ -625,7 +625,7 @@ export function DashboardClient({
             </Link>
 
             {isAdminOrSuper && (
-              <Link prefetch={false}
+              <Link
                 href="/compras"
                 className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-xs sm:text-sm font-bold text-white backdrop-blur-sm transition-all hover:bg-white/20"
               >
@@ -634,7 +634,7 @@ export function DashboardClient({
               </Link>
             )}
 
-            <Link prefetch={false}
+            <Link
               href="/facturas"
               className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-400 px-5 py-2.5 text-xs sm:text-sm font-black text-slate-950 shadow-lg shadow-emerald-500/30 transition-all hover:from-emerald-300 hover:to-teal-300 hover:scale-[1.02]"
             >
@@ -738,7 +738,6 @@ export function DashboardClient({
                   {margenHoy !== null && <> · margen {margenHoy}%</>}
                 </span>
                 <Link
-                  prefetch={false}
                   href="/reportes?tab=ganancias"
                   className="inline-flex items-center gap-1 font-black text-indigo-600 hover:text-indigo-700 shrink-0"
                 >
@@ -774,7 +773,7 @@ export function DashboardClient({
                     {formatCurrency(flujoNetoPeriodo)}
                   </strong>
                 </span>
-                <Link prefetch={false}
+                <Link
                   href={isAdminOrSuper ? '/reportes' : '/facturas'}
                   className="inline-flex items-center gap-1 font-black text-indigo-600 hover:text-indigo-700"
                 >
@@ -905,7 +904,7 @@ export function DashboardClient({
                 ? 'Bloqueados automáticamente en POS'
                 : 'Cero lotes vencidos en mostrador'}
             </span>
-            <Link prefetch={false}
+            <Link
               href="/inventario"
               className="font-black text-emerald-700 hover:underline shrink-0"
             >
@@ -1081,7 +1080,7 @@ export function DashboardClient({
                 Los pagos Nequi + Efectivo separan automáticamente cada peso del cajón.
               </p>
             </div>
-            <Link prefetch={false}
+            <Link
               href="/facturas"
               className="shrink-0 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-black text-white shadow-sm hover:bg-emerald-700 transition-colors"
             >
@@ -1105,7 +1104,7 @@ export function DashboardClient({
                 Lotes vencidos, próximos a vencer y agotados
               </p>
             </div>
-            <Link prefetch={false}
+            <Link
               href="/inventario"
               className="text-xs font-black text-emerald-700 hover:underline shrink-0"
             >
@@ -1230,7 +1229,7 @@ export function DashboardClient({
               </p>
             </div>
             {isAdminOrSuper && (
-              <Link prefetch={false}
+              <Link
                 href="/reportes"
                 className="text-xs font-black text-emerald-700 hover:underline shrink-0"
               >
@@ -1313,7 +1312,7 @@ export function DashboardClient({
                 Recibos recientes con acceso directo a tirilla
               </p>
             </div>
-            <Link prefetch={false}
+            <Link
               href="/facturas"
               className="text-xs font-black text-indigo-600 hover:underline shrink-0"
             >
@@ -1380,7 +1379,7 @@ export function DashboardClient({
                 <p className="text-xs text-slate-500 mt-0.5 max-w-[230px]">
                   Abre el mostrador POS para registrar tu primera venta rápida.
                 </p>
-                <Link prefetch={false}
+                <Link
                   href="/facturas"
                   className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-black text-white hover:bg-emerald-700"
                 >

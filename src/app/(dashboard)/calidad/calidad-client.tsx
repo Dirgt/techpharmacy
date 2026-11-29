@@ -6,6 +6,7 @@ import { toast } from '@/lib/toast'
 import { createClient } from '@/lib/supabase/client'
 import { mensajeErrorBD } from '@/lib/errors'
 import { getBogotaDateString, getBogotaMonthString } from '@/lib/date/bogota'
+import { invalidarAvisoPlanillaCache } from '@/components/calidad/aviso-planilla'
 import {
   ETIQUETA_AREA,
   ETIQUETA_JORNADA,
@@ -258,7 +259,10 @@ export function CalidadClient({
   }, [resultado])
   const areas = areasActivas(config)
   const jornadaActual = jornadaSugerida(horaBogota().hora)
-  const recargar = () => setVersion((v) => v + 1)
+  const recargar = () => {
+    invalidarAvisoPlanillaCache()
+    setVersion((v) => v + 1)
+  }
   const esMesActual = mes === hoy.slice(0, 7)
   const dias = diasDelMes(mes, hoy)
 

@@ -22,18 +22,20 @@ const COMPRAS_SELECT =
   '*, proveedores(nombre, documento_nit), caja_sesiones(abierto_por), compra_detalles(id, cantidad, costo_unitario, subtotal, lote, fecha_vencimiento, productos(nombre, codigo))'
 
 export async function getProveedores() {
-  const auth = await requireActiveUser()
-  if (!auth.ok) return { success: false, error: auth.error }
-
   const supabase = await createClient()
-  const { data, error } = await fetchAllPages((from, to) =>
-    supabase
-      .from('proveedores')
-      .select('*')
-      .order('nombre', { ascending: true })
-      .order('id', { ascending: true })
-      .range(from, to)
-  )
+  const [auth, { data, error }] = await Promise.all([
+    requireActiveUser(),
+    fetchAllPages((from, to) =>
+      supabase
+        .from('proveedores')
+        .select('*')
+        .order('nombre', { ascending: true })
+        .order('id', { ascending: true })
+        .range(from, to)
+    ),
+  ])
+
+  if (!auth.ok) return { success: false, error: auth.error }
 
   if (error) {
     console.error('Error consultando proveedores:', error)
@@ -46,22 +48,24 @@ export async function getProveedores() {
 const DIAS_HISTORIAL_COMPRAS = 90
 
 export async function getCompras(opciones?: { completo?: boolean }) {
-  const auth = await requireActiveUser()
-  if (!auth.ok) return { success: false, error: auth.error }
-
   const completo = Boolean(opciones?.completo)
   const desde = getBogotaDayRange(addDaysToDateOnly(getBogotaDateString(), -DIAS_HISTORIAL_COMPRAS)).start
 
   const supabase = await createClient()
-  const { data, error } = await fetchAllPages((from, to) => {
-    let query = supabase.from('compras').select(COMPRAS_SELECT)
-    // Sin esto la página descargaba todas las compras con su detalle en cada visita.
-    if (!completo) query = query.or(`estado_pago.neq.pagado,created_at.gte."${desde}"`)
-    return query
-      .order('created_at', { ascending: false })
-      .order('id', { ascending: false })
-      .range(from, to)
-  })
+  const [auth, { data, error }] = await Promise.all([
+    requireActiveUser(),
+    fetchAllPages((from, to) => {
+      let query = supabase.from('compras').select(COMPRAS_SELECT)
+      // Sin esto la página descargaba todas las compras con su detalle en cada visita.
+      if (!completo) query = query.or(`estado_pago.neq.pagado,created_at.gte."${desde}"`)
+      return query
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: false })
+        .range(from, to)
+    }),
+  ])
+
+  if (!auth.ok) return { success: false, error: auth.error }
 
   if (error) {
     console.error('Error consultando compras:', error)

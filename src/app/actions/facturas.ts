@@ -8,18 +8,20 @@ import { requireActiveUser } from '@/lib/auth/session'
 // así no se consume una función de Vercel ni se re-renderiza el POS por venta.
 
 export async function getFacturas() {
-  const auth = await requireActiveUser()
-  if (!auth.ok) return []
-
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('facturas')
-    .select(`
-      *,
-      profiles:vendedor_id (full_name)
-    `)
-    .order('created_at', { ascending: false })
-    .limit(100)
+  const [auth, { data, error }] = await Promise.all([
+    requireActiveUser(),
+    supabase
+      .from('facturas')
+      .select(`
+        *,
+        profiles:vendedor_id (full_name)
+      `)
+      .order('created_at', { ascending: false })
+      .limit(100),
+  ])
+
+  if (!auth.ok) return []
 
   if (error) {
     console.error('Error consultando facturas:', error)
@@ -29,16 +31,18 @@ export async function getFacturas() {
 }
 
 export async function getVendedores() {
-  const auth = await requireActiveUser()
-  if (!auth.ok) return []
-
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('profiles')
-    .select('id, full_name, role')
-    .in('role', ['vendedor', 'admin'])
-    .eq('status', 'activo')
-    .order('full_name', { ascending: true })
+  const [auth, { data, error }] = await Promise.all([
+    requireActiveUser(),
+    supabase
+      .from('profiles')
+      .select('id, full_name, role')
+      .in('role', ['vendedor', 'admin'])
+      .eq('status', 'activo')
+      .order('full_name', { ascending: true }),
+  ])
+
+  if (!auth.ok) return []
 
   if (error) {
     console.error('Error consultando vendedores:', error)

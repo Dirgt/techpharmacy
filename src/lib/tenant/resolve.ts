@@ -12,14 +12,30 @@ export interface PublicTenantInfo {
   motivo_suspension: string | null
 }
 
-const TENANT_HOST_CACHE_TTL_MS = 30_000
-const hostTenantCache = new Map<
-  string,
-  { tenant: PublicTenantInfo | null; expiresAt: number }
->()
+const TENANT_HOST_CACHE_TTL_MS = 300_000
+
+interface TenantHostStore {
+  cache: Map<string, { tenant: PublicTenantInfo | null; expiresAt: number }>
+  inFlight: Map<string, Promise<PublicTenantInfo | null>>
+}
+
+const GLOBAL_TENANT_HOST_KEY = '__techpharmacyTenantHostStore'
+
+function getTenantHostStore(): TenantHostStore {
+  const g = globalThis as unknown as Record<string, TenantHostStore | undefined>
+  if (!g[GLOBAL_TENANT_HOST_KEY]) {
+    g[GLOBAL_TENANT_HOST_KEY] = {
+      cache: new Map(),
+      inFlight: new Map(),
+    }
+  }
+  return g[GLOBAL_TENANT_HOST_KEY]
+}
 
 export function invalidateTenantHostCache() {
-  hostTenantCache.clear()
+  const store = getTenantHostStore()
+  store.cache.clear()
+  store.inFlight.clear()
 }
 
 export async function resolveTenantWithSupabase(
@@ -31,40 +47,53 @@ export async function resolveTenantWithSupabase(
   if (normalizedHost === 'localhost' || normalizedHost === '127.0.0.1') return null
   if (/^\d{1,3}(\.\d{1,3}){3}$/.test(normalizedHost)) return null
 
-  const cached = hostTenantCache.get(normalizedHost)
+  const store = getTenantHostStore()
+  const cached = store.cache.get(normalizedHost)
   if (cached && cached.expiresAt > Date.now()) {
     return cached.tenant
   }
 
-  const subdominio = extractSubdomainFromHost(normalizedHost)
+  const pending = store.inFlight.get(normalizedHost)
+  if (pending) return pending
 
-  const { data, error } = await supabase.rpc('get_public_tenant_by_host', {
-    p_subdominio: subdominio ?? undefined,
-    p_host: normalizedHost,
-  })
+  const lookupPromise = (async (): Promise<PublicTenantInfo | null> => {
+    try {
+      const subdominio = extractSubdomainFromHost(normalizedHost)
 
-  if (error) {
-    return null
-  }
+      const { data, error } = await supabase.rpc('get_public_tenant_by_host', {
+        p_subdominio: subdominio ?? undefined,
+        p_host: normalizedHost,
+      })
 
-  const row = Array.isArray(data) ? data[0] : data
-  const tenant: PublicTenantInfo | null = row
-    ? {
-        id: row.id,
-        nombre: row.nombre,
-        subdominio: row.subdominio,
-        estado: row.estado,
-        fecha_vencimiento: row.fecha_vencimiento ?? null,
-        motivo_suspension: row.motivo_suspension ?? null,
+      if (error) {
+        return null
       }
-    : null
 
-  hostTenantCache.set(normalizedHost, {
-    tenant,
-    expiresAt: Date.now() + TENANT_HOST_CACHE_TTL_MS,
-  })
+      const row = Array.isArray(data) ? data[0] : data
+      const tenant: PublicTenantInfo | null = row
+        ? {
+            id: row.id,
+            nombre: row.nombre,
+            subdominio: row.subdominio,
+            estado: row.estado,
+            fecha_vencimiento: row.fecha_vencimiento ?? null,
+            motivo_suspension: row.motivo_suspension ?? null,
+          }
+        : null
 
-  return tenant
+      store.cache.set(normalizedHost, {
+        tenant,
+        expiresAt: Date.now() + TENANT_HOST_CACHE_TTL_MS,
+      })
+
+      return tenant
+    } finally {
+      store.inFlight.delete(normalizedHost)
+    }
+  })()
+
+  store.inFlight.set(normalizedHost, lookupPromise)
+  return lookupPromise
 }
 
 export async function resolveTenantFromHost(

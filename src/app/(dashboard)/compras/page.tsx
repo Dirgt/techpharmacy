@@ -5,16 +5,15 @@ import { getSesionCajaAbierta } from '@/app/actions/caja'
 import { ComprasLoader } from './compras-loader'
 
 export default async function ComprasPage() {
-  const auth = await requireAdmin()
-  if (!auth.ok) redirect('/dashboard')
-
   // Productos, costos y stock salen del catálogo local del navegador; aquí solo
-  // viajan las compras recientes/pendientes y los proveedores.
-  const [comprasRes, proveedoresRes, cajaRes] = await Promise.all([
+  // viajan las compras recientes/pendientes y los proveedores en una sola ola paralela.
+  const [auth, comprasRes, proveedoresRes, cajaRes] = await Promise.all([
+    requireAdmin(),
     getCompras(),
     getProveedores(),
     getSesionCajaAbierta(),
   ])
+  if (!auth.ok) redirect('/dashboard')
 
   const compras = comprasRes.success && comprasRes.data ? comprasRes.data : []
   const proveedores = proveedoresRes.success && proveedoresRes.data ? proveedoresRes.data : []

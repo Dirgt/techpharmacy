@@ -14,10 +14,73 @@ import {
   type RegistroHoy,
 } from '@/lib/calidad/planilla'
 
+const AVISO_CACHE_TTL_MS = 5 * 60 * 1000
+
+type AvisoCachePayload = {
+  fecha: string
+  config: ConfigPlanilla
+  registros: RegistroHoy[]
+  expiresAt: number
+}
+
+let avisoCache: AvisoCachePayload | null = null
+let avisoInFlight: Promise<{ config: ConfigPlanilla; registros: RegistroHoy[] } | null> | null = null
+
+export function invalidarAvisoPlanillaCache(): void {
+  avisoCache = null
+  avisoInFlight = null
+}
+
+function leerAvisoCacheVigente(fechaHoy: string): { config: ConfigPlanilla; registros: RegistroHoy[] } | null {
+  if (!avisoCache) return null
+  if (avisoCache.fecha !== fechaHoy || avisoCache.expiresAt <= Date.now()) {
+    return null
+  }
+  return { config: avisoCache.config, registros: avisoCache.registros }
+}
+
+function guardarAvisoCache(fechaHoy: string, config: ConfigPlanilla, registros: RegistroHoy[]): void {
+  avisoCache = {
+    fecha: fechaHoy,
+    config,
+    registros,
+    expiresAt: Date.now() + AVISO_CACHE_TTL_MS,
+  }
+}
+
+async function consultarAvisoPlanilla(
+  fechaHoy: string
+): Promise<{ config: ConfigPlanilla; registros: RegistroHoy[] } | null> {
+  const enCache = leerAvisoCacheVigente(fechaHoy)
+  if (enCache) return enCache
+  if (avisoInFlight) return avisoInFlight
+
+  const supabase = createClient()
+  avisoInFlight = Promise.all([
+    supabase.from('droguerias').select('config_ambiental').maybeSingle(),
+    supabase.from('registros_ambientales').select('jornada, area').eq('fecha', fechaHoy),
+  ])
+    .then(([drog, regs]) => {
+      if (drog.error || regs.error) return null
+      const resultado = {
+        config: normalizarConfigPlanilla(drog.data?.config_ambiental),
+        registros: regs.data || [],
+      }
+      guardarAvisoCache(fechaHoy, resultado.config, resultado.registros)
+      return resultado
+    })
+    .catch(() => null)
+    .finally(() => {
+      avisoInFlight = null
+    })
+
+  return avisoInFlight
+}
+
 /**
  * Aviso de lectura de temperatura pendiente (mañana después de las 10:00, tarde
- * después de las 16:00). Con `datos` no consulta nada (el dashboard ya los trae);
- * sin ellos hace dos consultas pequeñas al montarse.
+ * después de las 16:00). Con `datos` hidrata el caché en memoria sin consultar la red;
+ * en otras pantallas reutiliza el caché durante 5 minutos.
  */
 export function AvisoPlanilla({
   datos,
@@ -26,19 +89,21 @@ export function AvisoPlanilla({
   datos?: { config: unknown; registros: RegistroHoy[] } | null
   className?: string
 }) {
-  const [cargados, setCargados] = useState<{ config: ConfigPlanilla; registros: RegistroHoy[] } | null>(null)
+  const [cargados, setCargados] = useState<{ config: ConfigPlanilla; registros: RegistroHoy[] } | null>(() =>
+    datos ? null : leerAvisoCacheVigente( getBogotaDateString() )
+  )
   const [hora, setHora] = useState(() => horaBogota().hora)
 
   useEffect(() => {
-    if (datos) return
+    const hoy = getBogotaDateString()
+    if (datos) {
+      guardarAvisoCache(hoy, normalizarConfigPlanilla(datos.config), datos.registros)
+      return
+    }
+
     let activo = true
-    const supabase = createClient()
-    void Promise.all([
-      supabase.from('droguerias').select('config_ambiental').maybeSingle(),
-      supabase.from('registros_ambientales').select('jornada, area').eq('fecha', getBogotaDateString()),
-    ]).then(([drog, regs]) => {
-      if (!activo || drog.error || regs.error) return
-      setCargados({ config: normalizarConfigPlanilla(drog.data?.config_ambiental), registros: regs.data || [] })
+    void consultarAvisoPlanilla(hoy).then((res) => {
+      if (activo && res) setCargados(res)
     })
     return () => {
       activo = false
@@ -71,7 +136,6 @@ export function AvisoPlanilla({
         </div>
       </div>
       <Link
-        prefetch={false}
         href="/calidad"
         className="shrink-0 rounded-xl bg-amber-600 hover:bg-amber-700 px-4 py-2 text-sm font-black text-white text-center"
       >

@@ -1,8 +1,9 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import type { Database } from '@/lib/supabase/database.types'
+import { getVerifiedClaims } from '@/lib/supabase/jwks-cache'
 import { isTenantSuspended } from '@/lib/tenant/domain'
-import { resolveTenantWithSupabase } from '@/lib/tenant/resolve'
+import { resolveTenantWithSupabase, type PublicTenantInfo } from '@/lib/tenant/resolve'
 import { rutaInicio } from '@/lib/auth/ruta-inicio'
 
 const ADMIN_ROUTES = ['/usuarios', '/reportes', '/compras', '/proveedores']
@@ -28,8 +29,21 @@ interface CachedMiddlewareProfile {
   expiresAt: number
 }
 
-const PROFILE_CACHE_TTL_MS = 30_000
-const profileCache = new Map<string, CachedMiddlewareProfile>()
+const PROFILE_CACHE_TTL_MS = 120_000
+const GLOBAL_PROFILE_CACHE_KEY = '__techpharmacyMiddlewareProfileCache'
+
+function getProfileCache(): Map<string, CachedMiddlewareProfile> {
+  const g = globalThis as unknown as Record<
+    string,
+    Map<string, CachedMiddlewareProfile> | undefined
+  >
+  if (!g[GLOBAL_PROFILE_CACHE_KEY]) {
+    g[GLOBAL_PROFILE_CACHE_KEY] = new Map()
+  }
+  return g[GLOBAL_PROFILE_CACHE_KEY]
+}
+
+const profileCache = getProfileCache()
 
 export function invalidateMiddlewareProfileCache(userId?: string) {
   if (userId) {
@@ -89,8 +103,8 @@ export async function updateSession(request: NextRequest) {
   const isLoginRoute = pathname.startsWith('/login')
   const isSuspendedRoute = pathname.startsWith('/suspendido')
 
-  // Verificar claims locales del JWT (sin round-trip remoto en cada clic)
-  const { data: claimsData } = await supabase.auth.getClaims()
+  // Verificar claims locales del JWT usando JWKS cacheado en memoria
+  const { data: claimsData } = await getVerifiedClaims(supabase, supabaseUrl)
   const claims = claimsData?.claims as { sub?: string } | undefined
   const userId = claims?.sub
 
@@ -105,8 +119,10 @@ export async function updateSession(request: NextRequest) {
   }
 
   if (userId) {
+    const rawHost = request.headers.get('x-forwarded-host') || request.headers.get('host')
     const cached = profileCache.get(userId)
     let profile: Omit<CachedMiddlewareProfile, 'expiresAt'> | null = null
+    let prefetchedHostTenant: PublicTenantInfo | null | undefined
 
     if (cached && cached.expiresAt > Date.now()) {
       profile = {
@@ -118,13 +134,17 @@ export async function updateSession(request: NextRequest) {
         drogueriaMotivoSuspension: cached.drogueriaMotivoSuspension,
       }
     } else {
-      const { data: freshProfile } = await supabase
-        .from('profiles')
-        .select(
-          'role, status, drogueria_id, drogueria:drogueria_id ( estado, fecha_vencimiento, motivo_suspension )'
-        )
-        .eq('id', userId)
-        .single()
+      const [{ data: freshProfile }, resolvedHost] = await Promise.all([
+        supabase
+          .from('profiles')
+          .select(
+            'role, status, drogueria_id, drogueria:drogueria_id ( estado, fecha_vencimiento, motivo_suspension )'
+          )
+          .eq('id', userId)
+          .single(),
+        resolveTenantWithSupabase(supabase, rawHost),
+      ])
+      prefetchedHostTenant = resolvedHost
 
       if (freshProfile) {
         const drogueriaRaw = Array.isArray(freshProfile.drogueria)
@@ -191,8 +211,10 @@ export async function updateSession(request: NextRequest) {
     }
 
     // Aislamiento de dominio para usuarios operativos (admin / vendedor)
-    const rawHost = request.headers.get('x-forwarded-host') || request.headers.get('host')
-    const hostTenant = await resolveTenantWithSupabase(supabase, rawHost)
+    const hostTenant =
+      prefetchedHostTenant !== undefined
+        ? prefetchedHostTenant
+        : await resolveTenantWithSupabase(supabase, rawHost)
 
     if (hostTenant && hostTenant.id !== profile.drogueriaId) {
       profileCache.delete(userId)

@@ -17,19 +17,19 @@ export default async function ReportesPage({
 }: {
   searchParams: Promise<{ tab?: string | string[] }>
 }) {
-  const auth = await requireAdmin()
+  const [auth, { tab }, reporteRes, chartRes, topRes, pedidoRes, logsRes, cajasRes] =
+    await Promise.all([
+      requireAdmin(),
+      searchParams,
+      getReporteFinancieroDiario(),
+      getIngresosGastosMensuales(),
+      getTopProductos(),
+      getPedidoSugerido(),
+      getLogsAuditoria(),
+      getHistorialCajas(),
+    ])
   if (!auth.ok) redirect('/dashboard')
-  const { tab } = await searchParams
   const tabInicial = tab === 'ganancias' ? 'ganancias' : 'resumen'
-
-  const [reporteRes, chartRes, topRes, pedidoRes, logsRes, cajasRes] = await Promise.all([
-    getReporteFinancieroDiario(),
-    getIngresosGastosMensuales(),
-    getTopProductos(),
-    getPedidoSugerido(),
-    getLogsAuditoria(),
-    getHistorialCajas(),
-  ])
 
   const reporte =
     reporteRes.success && reporteRes.data

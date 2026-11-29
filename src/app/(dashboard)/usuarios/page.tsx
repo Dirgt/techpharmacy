@@ -6,15 +6,12 @@ import { UserClient } from './user-client'
 export const dynamic = 'force-dynamic'
 
 export default async function UsuariosPage() {
-  const auth = await requireAdmin()
-  if (!auth.ok) redirect('/dashboard')
-
   const supabase = await createClient()
-  
-  const { data: usuarios } = await supabase
-    .from('profiles')
-    .select('*')
-    .order('created_at', { ascending: false })
+  const [auth, { data: usuarios }] = await Promise.all([
+    requireAdmin(),
+    supabase.from('profiles').select('*').order('created_at', { ascending: false }),
+  ])
+  if (!auth.ok) redirect('/dashboard')
 
   return (
     <div className="p-6 lg:p-8 space-y-8 animate-in fade-in duration-700">

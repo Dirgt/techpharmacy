@@ -11,13 +11,16 @@ export default async function DashboardLayout({
 }: {
   children: React.ReactNode
 }) {
-  const session = await getCurrentUserWithProfile()
+  const [session, rawCajaAbierta] = await Promise.all([
+    getCurrentUserWithProfile(),
+    getSesionCajaAbierta(),
+  ])
   const profile = session?.profile
   const userRole = profile?.role || 'vendedor'
   const isSuperAdmin = userRole === 'superadmin'
   const hasActiveTenant = Boolean(profile?.drogueria_id)
 
-  const cajaAbierta = isSuperAdmin && !hasActiveTenant ? null : await getSesionCajaAbierta()
+  const cajaAbierta = isSuperAdmin && !hasActiveTenant ? null : rawCajaAbierta
 
   const drogueriaNombre = isSuperAdmin
     ? profile?.drogueria?.nombre || 'TechPharmacy Plataforma'
@@ -52,7 +55,7 @@ export default async function DashboardLayout({
 
           <div className="flex items-center gap-2 sm:gap-3 ml-auto">
             {isSuperAdmin && (
-              <Link prefetch={false}
+              <Link
                 href="/droguerias"
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-black border bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100 transition-colors"
               >
@@ -61,7 +64,7 @@ export default async function DashboardLayout({
               </Link>
             )}
             {(!isSuperAdmin || hasActiveTenant) && (
-              <Link prefetch={false}
+              <Link
                 href="/facturas"
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-black border transition-colors ${
                   cajaAbierta
@@ -76,7 +79,7 @@ export default async function DashboardLayout({
               </Link>
             )}
 
-            <Link prefetch={false}
+            <Link
               href="/configuracion"
               className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100/80 hover:bg-slate-200/70 transition-colors border border-slate-200/60"
             >

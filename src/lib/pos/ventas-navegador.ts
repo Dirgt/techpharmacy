@@ -195,6 +195,59 @@ export async function cargarCartera(): Promise<Record<string, unknown>[] | null>
   }
 }
 
+/**
+ * Carga ventas de la sesión, gastos, compras en efectivo, abonos, devoluciones
+ * y cartera pendiente en 1 sola llamada RPC (evitando 6 consultas + 6 preflights CORS).
+ */
+export async function cargarEstadoCaja(cajaId: string): Promise<
+  Resultado<{
+    ventas: Record<string, unknown>[]
+    gastos: Record<string, unknown>[]
+    comprasEfectivo: Record<string, unknown>[]
+    abonosEfectivo: Record<string, unknown>[]
+    devoluciones: Record<string, unknown>[]
+    cartera: Record<string, unknown>[]
+  }>
+> {
+  const supabase = createClient()
+  try {
+    const { data, error } = await supabase.rpc('pos_estado_caja', { p_caja_id: cajaId })
+    if (error) {
+      if (error.code === 'PGRST202') {
+        const [sesion, cartera] = await Promise.all([cargarVentasSesion(cajaId), cargarCartera()])
+        if (!sesion.success) return sesion
+        return { ...sesion, cartera: cartera ?? [] }
+      }
+      return {
+        success: false,
+        error: esErrorDeRed(error)
+          ? 'Sin conexión: no se pudieron cargar las ventas de la caja.'
+          : mensajeErrorBD(error, 'No se pudieron cargar las ventas de la caja.'),
+        conexion: esErrorDeRed(error),
+      }
+    }
+
+    const payload = (data && typeof data === 'object' ? data : {}) as Record<string, unknown>
+    return {
+      success: true,
+      ventas: Array.isArray(payload.ventas) ? (payload.ventas as Record<string, unknown>[]) : [],
+      gastos: Array.isArray(payload.gastos) ? (payload.gastos as Record<string, unknown>[]) : [],
+      comprasEfectivo: Array.isArray(payload.comprasEfectivo)
+        ? (payload.comprasEfectivo as Record<string, unknown>[])
+        : [],
+      abonosEfectivo: Array.isArray(payload.abonosEfectivo)
+        ? (payload.abonosEfectivo as Record<string, unknown>[])
+        : [],
+      devoluciones: Array.isArray(payload.devoluciones)
+        ? (payload.devoluciones as Record<string, unknown>[])
+        : [],
+      cartera: Array.isArray(payload.cartera) ? (payload.cartera as Record<string, unknown>[]) : [],
+    }
+  } catch {
+    return { success: false, error: 'Sin conexión: no se pudieron cargar las ventas de la caja.', conexion: true }
+  }
+}
+
 async function rpcSimple(
   llamada: () => PromiseLike<{ data: unknown; error: ErrorBD | null }>,
   fallback: string

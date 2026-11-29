@@ -12,33 +12,30 @@ import {
 import { fetchAllPages } from '@/lib/supabase/fetch-all'
 
 export async function getVentasDelDia() {
-  const auth = await requireActiveUser()
-  if (!auth.ok) return { success: false, data: [], error: auth.error }
-
   const supabase = await createClient()
   const { start, endExclusive } = getBogotaDayRange()
 
-  const { data: facturas, error } = await supabase
-    .from('facturas')
-    .select(`*, vendedor:vendedor_id ( full_name, role ), detalles:factura_detalles ( cantidad_cajas, cantidad_blisters, cantidad_unidades, precio_unitario, producto:producto_id ( nombre, codigo ) )`)
-    .gte('created_at', start)
-    .lt('created_at', endExclusive)
-    .order('created_at', { ascending: false })
+  const [auth, { data: facturas, error }] = await Promise.all([
+    requireActiveUser(),
+    supabase
+      .from('facturas')
+      .select(`*, vendedor:vendedor_id ( full_name, role ), detalles:factura_detalles ( cantidad_cajas, cantidad_blisters, cantidad_unidades, precio_unitario, producto:producto_id ( nombre, codigo ) )`)
+      .gte('created_at', start)
+      .lt('created_at', endExclusive)
+      .order('created_at', { ascending: false }),
+  ])
 
+  if (!auth.ok) return { success: false, data: [], error: auth.error }
   if (error) return { success: false, data: [] }
   return { success: true, data: facturas || [] }
 }
 
 export async function getReporteFinancieroDiario() {
-  const auth = await requireAdmin()
-  if (!auth.ok) {
-    return { success: false, data: { facturas: [], gastos: [], compras: [], devoluciones: [] }, error: auth.error }
-  }
-
   const supabase = await createClient()
   const { start, endExclusive } = getBogotaDayRange()
 
-  const [{ data: facturas }, { data: gastos }, { data: compras }, { data: devoluciones }] = await Promise.all([
+  const [auth, { data: facturas }, { data: gastos }, { data: compras }, { data: devoluciones }] = await Promise.all([
+    requireAdmin(),
     fetchAllPages((from, to) =>
       supabase
         .from('facturas')
@@ -79,6 +76,10 @@ export async function getReporteFinancieroDiario() {
     ),
   ])
 
+  if (!auth.ok) {
+    return { success: false, data: { facturas: [], gastos: [], compras: [], devoluciones: [] }, error: auth.error }
+  }
+
   return {
     success: true,
     data: {
@@ -91,12 +92,13 @@ export async function getReporteFinancieroDiario() {
 }
 
 export async function getIngresosGastosMensuales() {
-  const auth = await requireAdmin()
-  if (!auth.ok) return { success: false, data: [], error: auth.error }
-
   // Agregado por día de Colombia en la base: llegan 7 filas, no cada venta.
   const supabase = await createClient()
-  const { data, error } = await supabase.rpc('serie_ingresos_gastos', { p_dias: 7 })
+  const [auth, { data, error }] = await Promise.all([
+    requireAdmin(),
+    supabase.rpc('serie_ingresos_gastos', { p_dias: 7 }),
+  ])
+  if (!auth.ok) return { success: false, data: [], error: auth.error }
   if (error) {
     console.error('Error consultando ingresos y gastos:', error)
     return { success: false, data: [] }
@@ -113,19 +115,21 @@ export async function getIngresosGastosMensuales() {
 }
 
 export async function getTopProductos() {
-  const auth = await requireAdmin()
-  if (!auth.ok) return { success: false, data: [], error: auth.error }
-
   const supabase = await createClient()
   const startDate = addDaysToDateOnly(getBogotaDateString(), -29)
   const { start } = getBogotaDayRange(startDate)
 
   // Agregado en la base: últimos 30 días, sin anuladas, en cajas equivalentes reales.
-  const { data, error } = await supabase.rpc('ventas_por_producto', {
-    p_desde: start,
-    p_limite: 10,
-    p_orden: 'cantidad',
-  })
+  const [auth, { data, error }] = await Promise.all([
+    requireAdmin(),
+    supabase.rpc('ventas_por_producto', {
+      p_desde: start,
+      p_limite: 10,
+      p_orden: 'cantidad',
+    }),
+  ])
+
+  if (!auth.ok) return { success: false, data: [], error: auth.error }
 
   if (error || !data) {
     if (error) console.error('Error consultando top de productos:', error)
@@ -157,13 +161,14 @@ export async function getPedidoSugerido(): Promise<{
   success: boolean
   data: PedidoSugeridoItem[]
 }> {
-  const auth = await requireAdmin()
-  if (!auth.ok) return { success: false, data: [] }
-
   // Misma regla que antes (demanda de 30 días frente a stock vigente), calculada
   // en la base: solo llegan los productos que hay que pedir.
   const supabase = await createClient()
-  const { data, error } = await supabase.rpc('pedido_sugerido')
+  const [auth, { data, error }] = await Promise.all([
+    requireAdmin(),
+    supabase.rpc('pedido_sugerido'),
+  ])
+  if (!auth.ok) return { success: false, data: [] }
   if (error) {
     console.error('Error calculando pedido sugerido:', error)
     return { success: false, data: [] }
@@ -198,11 +203,9 @@ export async function getLogsAuditoria(): Promise<{
   success: boolean
   data: AuditLogItem[]
 }> {
-  const auth = await requireAdmin()
-  if (!auth.ok) return { success: false, data: [] }
-
   const supabase = await createClient()
-  const [{ data: logs }, { data: profiles }] = await Promise.all([
+  const [auth, { data: logs }, { data: profiles }] = await Promise.all([
+    requireAdmin(),
     supabase
       .from('logs_actividad')
       .select('id, created_at, accion, detalles, tipo_entidad, usuario_id')
@@ -210,6 +213,7 @@ export async function getLogsAuditoria(): Promise<{
       .limit(100),
     supabase.from('profiles').select('id, full_name, username'),
   ])
+  if (!auth.ok) return { success: false, data: [] }
 
   const userMap = new Map(
     (profiles || []).map((p) => [p.id, p.full_name || p.username || 'Usuario'])
@@ -281,11 +285,9 @@ export async function getHistorialCajas(): Promise<{
   success: boolean
   data: HistorialCajaItem[]
 }> {
-  const auth = await requireAdmin()
-  if (!auth.ok) return { success: false, data: [] }
-
   const supabase = await createClient()
-  const [{ data: sesiones }, { data: profiles }] = await Promise.all([
+  const [auth, { data: sesiones }, { data: profiles }] = await Promise.all([
+    requireAdmin(),
     supabase
       .from('caja_sesiones')
       .select(
@@ -295,6 +297,7 @@ export async function getHistorialCajas(): Promise<{
       .limit(50),
     supabase.from('profiles').select('id, full_name, username'),
   ])
+  if (!auth.ok) return { success: false, data: [] }
 
   const userMap = new Map(
     (profiles || []).map((p) => [p.id, p.full_name || p.username || 'Usuario'])

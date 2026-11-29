@@ -82,7 +82,6 @@ export function PrimerosPasos({
           return (
             <li key={p.id}>
               <Link
-                prefetch={false}
                 href={p.href}
                 className={`flex h-full items-start gap-3 rounded-2xl border p-3 transition-colors ${
                   listo ? 'border-emerald-200 bg-emerald-50/60' : 'border-slate-200 bg-white hover:border-indigo-300'

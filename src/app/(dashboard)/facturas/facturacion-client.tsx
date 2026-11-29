@@ -19,8 +19,7 @@ import { ConfirmarDialogo, type ConfirmacionPendiente } from '@/components/ui/co
 import { toast } from '@/lib/toast'
 import {
   anularVenta,
-  cargarCartera,
-  cargarVentasSesion,
+  cargarEstadoCaja,
   cobrarSaldoTotal,
   crearVenta,
   registrarAbono,
@@ -589,18 +588,16 @@ export function FacturacionClient({
   const fetchVentas = useCallback(async () => {
     if (!cajaId) return
     setLoadingVentas(true)
-    const [res, carteraData] = await Promise.all([cargarVentasSesion(cajaId), cargarCartera()])
+    const res = await cargarEstadoCaja(cajaId)
     if (res.success) {
       setVentasHoy(res.ventas)
       setGastosSesion(res.gastos)
       setComprasEfectivoSesion(res.comprasEfectivo)
       setAbonosEfectivoSesion(res.abonosEfectivo)
       setDevolucionesSesion(res.devoluciones)
+      setCartera(res.cartera)
     } else {
       toast.error(res.error)
-    }
-    if (carteraData) {
-      setCartera(carteraData)
     }
     setLoadingVentas(false)
   }, [cajaId])
