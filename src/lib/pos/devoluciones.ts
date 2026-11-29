@@ -1,6 +1,6 @@
 /**
  * Devoluciones de clientes con el mismo cálculo de devolver_items_tx
- * (supabase/migrations/20261127000004). El navegador muestra el valor antes de
+ * (supabase/migrations/20261128194210). El navegador muestra el valor antes de
  * confirmar; la base lo recalcula y rechaza la devolución si difiere en más de $1.
  */
 import { aplicarDescuento, calcularIvaLinea } from './montos.ts'

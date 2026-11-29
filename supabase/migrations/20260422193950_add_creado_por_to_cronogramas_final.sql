@@ -1,0 +1,1 @@
+ALTER TABLE cronogramas ADD COLUMN IF NOT EXISTS creado_por UUID REFERENCES auth.users(id);

@@ -10,7 +10,7 @@ import {
   type DashboardTopProduct,
 } from './dashboard-client'
 
-// Forma de public.dashboard_resumen() (ver 20261127000002_free_tier_architecture.sql).
+// Forma de public.dashboard_resumen() (ver 20261128010124_free_tier_architecture.sql).
 type ResumenDashboard = {
   inventario?: {
     totalProductos?: number
@@ -57,7 +57,7 @@ type ResumenDashboard = {
     ingresos: number | null
   }>
   usuariosActivos?: number
-  // 20261127000004: planilla de hoy, ganancia de hoy y primeros pasos (estos dos solo admin).
+  // 20261128194210: planilla de hoy, ganancia de hoy y primeros pasos (estos dos solo admin).
   planilla?: { config?: unknown; hoy?: Array<{ jornada: string; area: string }> } | null
   utilidadHoy?: { ventas?: number; costo?: number; estimado?: boolean } | null
   primerosPasos?: Record<string, boolean> | null
