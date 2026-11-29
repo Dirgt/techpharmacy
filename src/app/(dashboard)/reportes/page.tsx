@@ -29,7 +29,16 @@ export default async function ReportesPage({
       getHistorialCajas(),
     ])
   if (!auth.ok) redirect('/dashboard')
-  const tabInicial = tab === 'ganancias' ? 'ganancias' : 'resumen'
+  const tabInicial =
+    tab === 'ganancias'
+      ? 'ganancias'
+      : tab === 'cajas'
+        ? 'cajas'
+        : tab === 'pedido'
+          ? 'pedido'
+          : tab === 'auditoria'
+            ? 'auditoria'
+            : 'resumen'
 
   const reporte =
     reporteRes.success && reporteRes.data
@@ -42,27 +51,15 @@ export default async function ReportesPage({
   const historialCajas = cajasRes.success ? cajasRes.data : []
 
   return (
-    <div className="h-full flex flex-col p-6 lg:p-8">
-      <div className="flex flex-col md:flex-row justify-between md:items-end gap-4 mb-8">
-        <div>
-          <h1 className="text-3xl font-black text-slate-900 tracking-tight">
-            Reportes, Analíticas y Auditoría
-          </h1>
-          <p className="text-slate-500 font-bold mt-1">
-            Resumen financiero, ganancias, arqueos de caja, pedido sugerido y bitácora de actividad
-          </p>
-        </div>
-      </div>
-
-      <ReportesClient
-        tabInicial={tabInicial}
-        reporte={reporte}
-        chartData={chartData}
-        topData={topData}
-        pedidoSugerido={pedidoSugerido}
-        logsAuditoria={logsAuditoria}
-        historialCajas={historialCajas}
-      />
-    </div>
+    <ReportesClient
+      tabInicial={tabInicial}
+      drogueriaNombre={auth.profile.drogueria?.nombre || 'Mi Droguería'}
+      reporte={reporte}
+      chartData={chartData}
+      topData={topData}
+      pedidoSugerido={pedidoSugerido}
+      logsAuditoria={logsAuditoria}
+      historialCajas={historialCajas}
+    />
   )
 }

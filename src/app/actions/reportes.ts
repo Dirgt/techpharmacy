@@ -39,7 +39,7 @@ export async function getReporteFinancieroDiario() {
     fetchAllPages((from, to) =>
       supabase
         .from('facturas')
-        .select('total, metodo_pago, estado_pago, pago_efectivo, pago_tarjeta, pago_transferencia')
+        .select('total, metodo_pago, estado_pago, tipo_venta, monto_abonado, pago_efectivo, pago_tarjeta, pago_transferencia')
         .neq('estado_pago', 'anulada')
         .gte('created_at', start)
         .lt('created_at', endExclusive)
@@ -92,11 +92,11 @@ export async function getReporteFinancieroDiario() {
 }
 
 export async function getIngresosGastosMensuales() {
-  // Agregado por día de Colombia en la base: llegan 7 filas, no cada venta.
+  // Agregado por día de Colombia en la base: llegan 14 filas para alternar 7d / 14d.
   const supabase = await createClient()
   const [auth, { data, error }] = await Promise.all([
     requireAdmin(),
-    supabase.rpc('serie_ingresos_gastos', { p_dias: 7 }),
+    supabase.rpc('serie_ingresos_gastos', { p_dias: 14 }),
   ])
   if (!auth.ok) return { success: false, data: [], error: auth.error }
   if (error) {
@@ -141,6 +141,8 @@ export async function getTopProductos() {
     data: data.map((item) => ({
       name: item.nombre || 'Desconocido',
       ventas: Math.round(Number(item.cajas_equivalentes || 0) * 100) / 100,
+      unidades: Math.round(Number(item.unidades_equivalentes || 0)),
+      ingresos: Math.round(Number(item.ingresos || 0)),
     })),
   }
 }
